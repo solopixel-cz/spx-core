@@ -4,7 +4,7 @@ import { getAdminAuth, getAdminFirestore } from "@/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { SENDER_DOMAIN } from "@/lib/email";
 
-// PATCH /api/users/[id] — update role or deactivate (admin only)
+// PATCH /api/users/[id] — update role, deactivate, sender or Moje fakturace (admin only)
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -18,6 +18,7 @@ export async function PATCH(
       active?: boolean;
       senderEmail?: string | null;
       senderName?: string | null;
+      ownInvoicing?: boolean;
     };
 
     const auth = getAdminAuth();
@@ -48,6 +49,15 @@ export async function PATCH(
 
     if (body.senderName !== undefined) {
       updates.senderName = body.senderName || null;
+    }
+
+    // Moje fakturace pod vlastním IČO (/my-invoices); obchodník ji neotevře ani se zapnutou (jen admin/member).
+    if (typeof body.ownInvoicing === "boolean") {
+      const role = (await db.collection("users").doc(id).get()).data()?.role;
+      if (body.ownInvoicing && role !== "admin" && role !== "member") {
+        return NextResponse.json({ error: "Moje fakturace jde zapnout jen administrátorovi nebo členovi" }, { status: 400 });
+      }
+      updates.ownInvoicing = body.ownInvoicing;
     }
 
     await db.collection("users").doc(id).update(updates);

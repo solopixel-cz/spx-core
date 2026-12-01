@@ -2,6 +2,14 @@
 
 Nejnovější záznamy nahoře.
 
+## 2026-12-01: Moje fakturace pod vlastním IČO (v1.58.0)
+
+- Nová sekce **Moje fakturace** (`/my-invoices`, Finance) pro faktury pod vlastním IČO, mimo fakturaci SoloPixelu (ta dál bere `settings/company`). Vidí ji jen účet s `users/{uid}.ownInvoicing: true` (přepínač v Nastavení → Uživatelé, jen pro admin/member); menu a hledání řeší `NavFeature` v `lib/nav.ts`.
+- Moje údaje (dodavatel, účet, patička se zápisem v rejstříku, splatnost, pořadí příští faktury), odběratel z adresáře nebo z ARES podle IČO, položky jako u faktur SoloPixelu. Koncept bez čísla, číslo `RRRR-NNNN` a VS až při vystavení. Stavy vystaveno, zaplaceno (i zpět), storno; smazat jde jen koncept. Číslo vystavené faktury jde v detailu ručně změnit (tužka u čísla): musí být unikátní, VS se přepočítá z číslic, letošní číslo za řadou posune čítač a ručně obsazená čísla řada přeskočí.
+- Stažení PDF (bez loga SoloPixel) a ISDOC 6.0.2 pro účetní programy, export za období jako ZIP (ISDOC, PDF, `prehled.csv`). Vlastní ZIP bez komprese (`lib/zip.ts`), bez nové závislosti.
+- Data v `ownInvoicing/{uid}` (+ `invoices`, `customers`), jen Admin SDK; do `activity` se nic nezapisuje. `firestore.rules` mají explicitní zákaz (výchozí zákaz platil i předtím, deploy není nutný).
+- Ověřeno: tsc, eslint (jen známá varování `watch()` z react-hook-form), `next build --webpack` v kopii repa; vzorové PDF, ISDOC (validní proti oficiálnímu XSD 6.0.2, i odběratel bez IČO a adresy) a ZIP (CRC). V prohlížeči: přepínač v Uživatelích (klientské účty zablokované), položka v menu a prázdná stránka s výzvou k vyplnění údajů. Vystavení naostro neprocházeno, aby se nespotřebovalo číslo z řady.
+
 ## 2026-11-26: Kategorie bez hodnoty (v1.57.1)
 
 - Detail kontaktu: výběr kategorie u kontaktu bez kategorie ukazoval surovou hodnotu `__none__`. Base UI Select potřebuje `items`, aby znal popisky před otevřením nabídky; doplněno v `components/prospects/category-select.tsx`. Ostatní výběry s `__none__` `items` mají.
