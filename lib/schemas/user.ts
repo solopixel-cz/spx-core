@@ -11,6 +11,8 @@ export const userSchema = z.object({
   phone: z.string().optional(),
   senderEmail: z.string().email().optional(),
   senderName: z.string().optional(),
+  /** Moje fakturace pod vlastním IČO (sekce /my-invoices), zapíná se ručně ve Firestore. */
+  ownInvoicing: z.boolean().optional(),
 });
 
 export type User = z.infer<typeof userSchema>;

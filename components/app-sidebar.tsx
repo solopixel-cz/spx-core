@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { PixelLogo } from "@/components/pixel-logo";
 import { AppVersion } from "@/components/app-version";
-import { navGroups, type NavItem, type UserRole } from "@/lib/nav";
+import { navGroups, navItemVisible, type NavFeature, type NavItem, type UserRole } from "@/lib/nav";
 
 function NavLink({
   item,
@@ -33,15 +33,13 @@ function NavLink({
   );
 }
 
-function SidebarNav({ role }: { role: UserRole }) {
+function SidebarNav({ role, features }: { role: UserRole; features: NavFeature[] }) {
   const pathname = usePathname();
 
   return (
     <div className="space-y-6">
       {navGroups.map((group, gi) => {
-        const visibleItems = group.items.filter(
-          (item) => !item.roles || item.roles.includes(role)
-        );
+        const visibleItems = group.items.filter((item) => navItemVisible(item, role, features));
         if (visibleItems.length === 0) return null;
 
         return (
@@ -63,7 +61,7 @@ function SidebarNav({ role }: { role: UserRole }) {
   );
 }
 
-export function AppSidebar({ role }: { role: UserRole }) {
+export function AppSidebar({ role, features }: { role: UserRole; features: NavFeature[] }) {
   return (
     <aside className="flex h-full w-[17rem] flex-col bg-sidebar text-sidebar-foreground">
       <div className="flex h-16 items-center px-5">
@@ -76,7 +74,7 @@ export function AppSidebar({ role }: { role: UserRole }) {
         </Link>
       </div>
       <nav className="flex-1 overflow-y-auto p-4">
-        <SidebarNav role={role} />
+        <SidebarNav role={role} features={features} />
       </nav>
       <div className="px-1 py-1">
         <AppVersion />
@@ -85,11 +83,11 @@ export function AppSidebar({ role }: { role: UserRole }) {
   );
 }
 
-export function MobileSidebar({ role }: { role: UserRole }) {
+export function MobileSidebar({ role, features }: { role: UserRole; features: NavFeature[] }) {
   return (
     <div className="flex min-h-[calc(100dvh-4rem)] flex-col">
       <nav className="flex-1 overflow-y-auto p-3">
-        <SidebarNav role={role} />
+        <SidebarNav role={role} features={features} />
       </nav>
       <div className="border-t px-1 py-1">
         <AppVersion />
