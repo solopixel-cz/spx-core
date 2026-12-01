@@ -230,11 +230,13 @@ function InvoiceDocument({
   company,
   client,
   qrDataUrl,
+  showLogo = true,
 }: {
   invoice: InvoicePdfData;
   company: CompanyData;
   client: InvoicePdfClient;
   qrDataUrl: string | null;
+  showLogo?: boolean;
 }) {
   const vatNote = company.vatNote || DEFAULT_VAT_NOTE;
   return (
@@ -243,7 +245,7 @@ function InvoiceDocument({
         {/* Hlavička */}
         <View style={styles.headerRow}>
           <View style={styles.brand}>
-            <PixelLogo size={28} />
+            {showLogo ? <PixelLogo size={28} /> : null}
           </View>
           <View style={styles.headerRight}>
             <Text style={styles.title}>Faktura</Text>
@@ -380,11 +382,15 @@ export async function invoiceQrDataUrl(
   return QRCode.toDataURL(spayd, { margin: 1, width: 220 });
 }
 
-/** Vyrenderuje fakturu do PDF bufferu. */
+/**
+ * Vyrenderuje fakturu do PDF bufferu. `showLogo: false` = bez loga SoloPixel
+ * (Moje fakturace pod vlastním IČO).
+ */
 export async function renderInvoicePdf(params: {
   invoice: InvoicePdfData;
   company: CompanyData;
   client: InvoicePdfClient;
+  showLogo?: boolean;
 }): Promise<Buffer> {
   ensureFonts();
   const qrDataUrl = await invoiceQrDataUrl(params.invoice, params.company).catch(
@@ -396,6 +402,7 @@ export async function renderInvoicePdf(params: {
       company={params.company}
       client={params.client}
       qrDataUrl={qrDataUrl}
+      showLogo={params.showLogo}
     />
   );
 }

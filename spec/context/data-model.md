@@ -21,6 +21,7 @@ Všechny entity mají `createdAt`, `updatedAt` (Timestamp) a `createdBy` (uid). 
   senderName?: string        // override jména odesílatele; bez hodnoty = displayName. Mění jen admin.
   calendarDigestEmail?: boolean  // ranní souhrn z kalendáře i e-mailem; chybí = ano. Mění si každý sám (profil → Notifikace nebo Kalendář).
   notificationPrefs?: Record<string, boolean>  // co komu chodí do zvonečku a push: leads, feedback, submissions, hub, emailOpened, billing, calendar (lib/notification-prefs.ts); chybí = zapnuto. Dostávají admin a member, sales ne.
+  ownInvoicing?: boolean     // Moje fakturace (/my-invoices) pod vlastním IČO; zapíná admin v Nastavení → Uživatelé, jen admin/member
 }
 ```
 
@@ -205,6 +206,45 @@ Předplatné. Klient jich může mít **víc** (fáze 34C), např. vizitka + spr
 ```
 
 PDF se generuje on-demand vlastním generátorem (`lib/pdf/invoice-pdf.tsx`, `GET /api/invoices/[id]/pdf`) — neukládá se. Stejný endpoint obsluhuje i klientskou zónu (spx-hub): s `Authorization: Bearer HUB_API_SECRET` + `X-Hub-Client-Id` vrátí jen vlastní fakturu klienta, ne koncept ani storno (`lib/hub.ts`). Historické faktury mohou mít reliktní pole `fakturoidId/fakturoidNumber/fakturoidStatus/pdfPath` (fáze 31, Fakturoid odstraněn ve fázi 32) — nová logika je nepoužívá.
+
+### `ownInvoicing` (Moje fakturace, od 1.58.0)
+Osobní fakturace pod vlastním IČO uživatele (neplátce DPH), oddělená od fakturace SoloPixelu: nečte klienty, předplatná ani `settings/company`, neloguje do `activity` (je sdílená s týmem), nejde do HUBu, kalendáře ani notifikací. Dokument ID = UID. Sekci vidí jen účet s `users/{uid}.ownInvoicing == true` (jinak stránky 404, API 403). Jen Admin SDK, rules nic nepovolují.
+
+```ts
+ownInvoicing/{uid} {
+  supplier: {                // dodavatel na faktuře (Moje údaje)
+    name, street, zip, city: string
+    ico: string              // 8 číslic
+    bankAccount: string      // [předčíslí-]číslo/kód banky; IBAN pro QR se dopočítá
+    email?, phone?: string
+    vatNote?: string         // výchozí „Nejsem plátce DPH.“
+    invoiceFooter?: string   // zápis v rejstříku, patička PDF
+    dueDays: number          // výchozí splatnost (dny)
+  }
+  counter: { year: number, seq: number }  // číslo = RRRR-NNNN od 0001, nový rok od 1; jde nastavit v Moje údaje (ne pod už vystavené)
+}
+
+ownInvoicing/{uid}/invoices/{id} {
+  status: draft | sent | paid | cancelled   // „po splatnosti“ se dopočítává
+  number: string | null      // přidělí se až při vystavení (koncept nemá, v řadě nejsou mezery); u vystavené jde ručně změnit (unikátní, VS = číslice, max 10), letošní RRRR-NNNN za čítačem ho posune, obsazená čísla řada přeskočí
+  variableSymbol: string | null  // číslo bez pomlčky
+  uuid: string               // UUID dokladu pro ISDOC
+  supplier: {…} | null       // otisk dodavatele při vystavení (koncept null = aktuální údaje)
+  customer: { name, ico?, dic?, street?, zip?, city?, email? }  // otisk odběratele
+  items: InvoiceItem[]       // jako invoices
+  amount: number
+  note: string | null
+  issuedAt, dueAt: Timestamp // datum z formuláře, uložené v poledne
+  paidAt?, cancelledAt?: Timestamp
+  createdAt, updatedAt: Timestamp
+}
+
+ownInvoicing/{uid}/customers/{key} {   // adresář odběratelů, zapisuje se při uložení faktury
+  …customer, lastUsedAt: Timestamp     // key = ico-{IČO}, jinak name-{slug}
+}
+```
+
+Smazat jde jen koncept, vystavená se stornuje. PDF (`/api/my-invoices/[id]/pdf`) stejným generátorem jako faktury SoloPixelu, bez loga. Pro účetní ISDOC 6.0.2 (`lib/isdoc.ts`, ověřeno proti XSD z isdoc.cz) po jedné nebo za období v ZIPu (`/api/my-invoices/export`: `isdoc/`, `pdf/`, `prehled.csv`; storna jen v přehledu). Odběratel podle IČO z ARES (`/api/my-invoices/ares`).
 
 ### `costServices`
 Placené služby pro provoz webů, vizitek a firmy (Vercel, Google Cloud, OpenAI, Claude, nástroje). Plán nákladů. Domény sem nepatří, jejich cena je u `domains.price`.

@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Command } from "cmdk";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Users, TicketCheck, BookUser, Loader2, Search, CornerDownLeft } from "lucide-react";
-import { navGroups, type UserRole } from "@/lib/nav";
+import { navGroups, navItemVisible, type NavFeature, type UserRole } from "@/lib/nav";
 
 interface SearchResults {
   clients: Array<{ id: string; name: string; company?: string }>;
@@ -42,10 +42,12 @@ export function CommandSearch({
   open,
   onOpenChange,
   role,
+  features,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   role: UserRole;
+  features: NavFeature[];
 }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
@@ -77,9 +79,9 @@ export function CommandSearch({
     const q = norm(query.trim());
     return navGroups
       .flatMap((g) => g.items.map((item) => ({ ...item, section: g.title })))
-      .filter((item) => !item.roles || item.roles.includes(role))
+      .filter((item) => navItemVisible(item, role, features))
       .filter((item) => !q || norm(item.label).includes(q));
-  }, [query, role]);
+  }, [query, role, features]);
 
   function navigate(path: string) {
     onOpenChange(false);

@@ -13,17 +13,27 @@ import {
   Globe,
   Wallet,
   MessageSquareText,
+  Stamp,
   type LucideIcon,
 } from "lucide-react";
 
 /** Menu aplikace: zdroj pro postranní menu i drobečky na seznamech (sekce › stránka). */
 export type UserRole = "admin" | "member" | "sales";
 
+/** Sekce zapnuté jen některým účtům (`users/{uid}`), např. Moje fakturace. */
+export type NavFeature = "ownInvoicing";
+
 export interface NavItem {
   label: string;
   href: string;
   icon: LucideIcon;
   roles?: UserRole[];
+  feature?: NavFeature;
+}
+
+/** Položka je vidět podle role a zapnutých sekcí účtu. */
+export function navItemVisible(item: NavItem, role: UserRole, features: NavFeature[]): boolean {
+  return (!item.roles || item.roles.includes(role)) && (!item.feature || features.includes(item.feature));
 }
 
 export interface NavGroup {
@@ -73,6 +83,7 @@ export const navGroups: NavGroup[] = [
         roles: ["admin", "member"],
       },
       { label: "Náklady", href: "/costs", icon: Wallet, roles: ["admin", "member"] },
+      { label: "Moje fakturace", href: "/my-invoices", icon: Stamp, roles: ["admin", "member"], feature: "ownInvoicing" },
     ],
   },
   {

@@ -24,6 +24,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Checkbox } from "@/components/ui/checkbox";
 import { SortableHead } from "@/components/sortable-head";
 import { useTableSort } from "@/lib/use-table-sort";
 import { Plus, UserX, UserCheck, KeyRound, Loader2 } from "lucide-react";
@@ -36,6 +37,7 @@ interface UserRow {
   active: boolean;
   senderEmail?: string;
   senderName?: string;
+  ownInvoicing?: boolean;
 }
 
 const roleLabels: Record<UserRow["role"], string> = {
@@ -120,6 +122,25 @@ export default function UzivatelePage() {
     }
   }
 
+  /** Moje fakturace pod vlastním IČO; v menu se ukáže po obnovení stránky. */
+  async function handleOwnInvoicing(user: UserRow, on: boolean) {
+    setActingKey(`${user.id}-invoicing`);
+    try {
+      const res = await fetch(`/api/users/${user.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ownInvoicing: on }),
+      });
+      if (!res.ok) throw new Error();
+      toast.success(on ? "Moje fakturace zapnutá, v menu se ukáže po obnovení stránky" : "Moje fakturace vypnutá");
+      fetchUsers();
+    } catch {
+      toast.error("Nepodařilo se uložit");
+    } finally {
+      setActingKey(null);
+    }
+  }
+
   async function handleChangeRole(
     userId: string,
     newRole: "admin" | "member" | "sales"
@@ -176,6 +197,7 @@ export default function UzivatelePage() {
               <SortableHead sortKey="role" sort={sort} onSort={toggle}>Role</SortableHead>
               <SortableHead sortKey="sender" sort={sort} onSort={toggle}>Odesílatel</SortableHead>
               <SortableHead sortKey="active" sort={sort} onSort={toggle}>Stav</SortableHead>
+              <TableHead title="Faktury pod vlastním IČO (Finance → Moje fakturace)">Moje fakturace</TableHead>
               <TableHead className="w-24">Akce</TableHead>
             </TableRow>
           </TableHeader>
@@ -260,6 +282,21 @@ export default function UzivatelePage() {
                   </Badge>
                 </TableCell>
                 <TableCell>
+                  <label className="flex items-center gap-2 text-sm">
+                    {actingKey === `${user.id}-invoicing` ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Checkbox
+                        checked={user.ownInvoicing === true}
+                        disabled={(user.role !== "admin" && user.role !== "member") || actingKey !== null}
+                        onCheckedChange={(on) => handleOwnInvoicing(user, on)}
+                        aria-label={`Moje fakturace pro ${user.displayName}`}
+                      />
+                    )}
+                    <span className="text-muted-foreground">{user.ownInvoicing ? "Zapnuto" : "—"}</span>
+                  </label>
+                </TableCell>
+                <TableCell>
                   <div className="flex gap-1">
                     <Button
                       variant="ghost"
@@ -295,7 +332,7 @@ export default function UzivatelePage() {
             ))}
             {users.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">
+                <TableCell colSpan={7} className="text-center text-muted-foreground">
                   Žádní uživatelé
                 </TableCell>
               </TableRow>

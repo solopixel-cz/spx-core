@@ -27,6 +27,7 @@ import { PixelLogo } from "@/components/pixel-logo";
 import { CommandSearch } from "@/components/command-search";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import type { SessionUser } from "@/lib/auth";
+import type { NavFeature } from "@/lib/nav";
 
 const noopSubscribe = () => () => {};
 
@@ -34,10 +35,12 @@ export function AppTopbar({
   user,
   displayName,
   photoURL,
+  features,
 }: {
   user: SessionUser;
   displayName: string;
   photoURL: string | null;
+  features: NavFeature[];
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -104,7 +107,7 @@ export function AppTopbar({
               <PixelLogo className="size-6 shrink-0" />
               SPX Core
             </SheetTitle>
-            <MobileSidebar role={user.role} />
+            <MobileSidebar role={user.role} features={features} />
           </SheetContent>
         </Sheet>
 
@@ -190,7 +193,7 @@ export function AppTopbar({
         </DropdownMenu>
       </header>
 
-      <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} role={user.role} />
+      <CommandSearch open={searchOpen} onOpenChange={setSearchOpen} role={user.role} features={features} />
     </>
   );
 }

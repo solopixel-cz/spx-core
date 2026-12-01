@@ -195,6 +195,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Moje fakturace — osobní faktury pod vlastním IČO, jen přes Admin SDK
+    match /ownInvoicing/{uid}/{document=**} {
+      allow read, write: if false;
+    }
+
     // Counters — admin only
     match /counters/{counterId} {
       allow read, write: if isAdmin();
