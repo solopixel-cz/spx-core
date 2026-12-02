@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import {
+  ArrowDownRight,
   ArrowRight,
+  ArrowUpRight,
   Briefcase,
+  FileText,
   Handshake,
-  Receipt,
+  Plus,
+  Target,
   TicketCheck,
   UserPlus,
   Users,
@@ -13,11 +17,15 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { KpiCard, KpiGrid } from "@/components/kpi-card";
+import { StatusBadge } from "@/components/status-badge";
+import { pageTitleClass } from "@/components/page-header";
+import { prospectStatus } from "@/lib/status";
 import { formatCurrency } from "@/lib/format";
 import { isOverdue, type CalendarEvent } from "@/lib/calendar";
 import { cn } from "@/lib/utils";
-import { TrendTiles, type ChartSeries } from "./trend-tiles";
+import type { ChartSeries } from "./trend-tiles";
 import { TodayCard } from "./today-card";
 
 export interface DashboardData {
@@ -54,6 +62,8 @@ export interface DashboardData {
     followUpsOverdue: number;
     fresh: number;
     inProgress: number;
+    /** Oslovení podle stavu (průběh obchodu). */
+    byStatus: { new: number; contacted: number; responding: number; converted: number };
     openProjects: number;
     openProjectsValue: number;
   };
@@ -86,9 +96,9 @@ const rise = (step: number) => ({ className: "animate-rise", style: { "--delay":
 type Tone = "default" | "good" | "warn" | "bad";
 const TONE_TEXT: Record<Tone, string> = {
   default: "",
-  good: "text-emerald-600 dark:text-emerald-400",
-  warn: "text-amber-600 dark:text-amber-400",
-  bad: "text-rose-600 dark:text-rose-400",
+  good: "text-[var(--st-green-fg)]",
+  warn: "text-[var(--st-yellow-fg)]",
+  bad: "text-[var(--st-red-fg)]",
 };
 
 /** Řádek přehledu: popis vlevo, hodnota vpravo, volitelně odkaz a doplněk pod popisem. */
@@ -100,14 +110,14 @@ function Row({ label, value, hint, tone = "default", href }: { label: string; va
         {hint && <p className="truncate text-xs text-muted-foreground/80">{hint}</p>}
       </div>
       <dd className="flex shrink-0 items-center gap-1">
-        <span className={cn("text-sm font-semibold tabular-nums", TONE_TEXT[tone])}>{value}</span>
+        <span className={cn("text-sm font-bold tabular-nums", TONE_TEXT[tone])}>{value}</span>
         {href && <ArrowRight className="h-3 w-3 -translate-x-1 text-muted-foreground opacity-0 transition-all group-hover/row:translate-x-0 group-hover/row:opacity-100" />}
       </dd>
     </>
   );
   const cls = "flex items-center justify-between gap-3 py-2";
   return href ? (
-    <Link href={href} className={cn(cls, "group/row -mx-2 rounded-md px-2 transition-colors hover:bg-muted/60")}>
+    <Link href={href} className={cn(cls, "group/row -mx-2 rounded-lg px-2 transition-colors duration-150 hover:bg-hover")}>
       {inner}
     </Link>
   ) : (
@@ -121,7 +131,7 @@ interface Segment {
   className: string;
 }
 
-/** Proužek rozdělený podle stavů s legendou (klienti, oslovení, Backlog). */
+/** Proužek rozdělený podle stavů s legendou (klienti, Backlog). */
 function Meter({ segments }: { segments: Segment[] }) {
   const total = segments.reduce((sum, s) => sum + s.value, 0);
   const visible = segments.filter((s) => s.value > 0);
@@ -140,9 +150,9 @@ function Meter({ segments }: { segments: Segment[] }) {
       <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
         {segments.map((s) => (
           <li key={s.label} className="flex items-center gap-1.5">
-            <span className={cn("h-2 w-2 rounded-full", s.className)} />
+            <span className={cn("size-2 rounded-[2px]", s.className)} />
             {s.label}
-            <span className="font-semibold text-foreground tabular-nums">{s.value}</span>
+            <span className="font-bold text-foreground tabular-nums">{s.value}</span>
           </li>
         ))}
       </ul>
@@ -157,7 +167,7 @@ function Progress({ value, max, label, className }: { value: number; max: number
     <div className="space-y-1.5">
       <div className="flex items-baseline justify-between text-xs text-muted-foreground">
         <span>{label}</span>
-        <span className="font-semibold text-foreground tabular-nums">{max > 0 ? `${pct} %` : "–"}</span>
+        <span className="font-bold text-foreground tabular-nums">{max > 0 ? `${pct} %` : "–"}</span>
       </div>
       <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
         {pct > 0 && <span className={cn("animate-meter block h-full rounded-full", className)} style={{ width: `${pct}%` }} />}
@@ -166,18 +176,28 @@ function Progress({ value, max, label, className }: { value: number; max: number
   );
 }
 
-const ACCENTS = {
-  emerald: { icon: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400", bar: "bg-emerald-500", wash: "from-emerald-500/[0.07]" },
-  primary: { icon: "bg-primary/15 text-primary", bar: "bg-primary", wash: "from-primary/[0.07]" },
-  sky: { icon: "bg-sky-500/15 text-sky-600 dark:text-sky-400", bar: "bg-sky-500", wash: "from-sky-500/[0.07]" },
-  violet: { icon: "bg-violet-500/15 text-violet-600 dark:text-violet-400", bar: "bg-violet-500", wash: "from-violet-500/[0.07]" },
-};
+/** Nadpis karty (Bricolage 18) s větou pod ním a odkazem vpravo. */
+function CardHead({ title, sub, href, linkLabel, aside }: { title: string; sub?: string; href?: string; linkLabel?: string; aside?: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="font-heading text-lg leading-tight font-extrabold tracking-[-0.3px]">{title}</h2>
+        {sub && <p className="mt-0.5 text-[13.5px] text-muted-foreground">{sub}</p>}
+      </div>
+      {aside}
+      {href && (
+        <Link href={href} className="inline-flex shrink-0 items-center gap-1 pt-0.5 text-sm font-bold text-teal hover:underline">
+          {linkLabel} <ArrowRight className="size-3.5" />
+        </Link>
+      )}
+    </div>
+  );
+}
 
-/** Oblast přehledu: barevná linka, hlavní číslo s popisem, vizuál a řádky. */
+/** Oblast přehledu pod hlavními kartami: hlavní číslo, vizuál a řádky. */
 function Area({
   title,
   icon: Icon,
-  accent,
   href,
   lead,
   leadLabel,
@@ -187,7 +207,6 @@ function Area({
 }: {
   title: string;
   icon: LucideIcon;
-  accent: keyof typeof ACCENTS;
   href?: string;
   lead: React.ReactNode;
   leadLabel: React.ReactNode;
@@ -195,49 +214,139 @@ function Area({
   step: number;
   children: React.ReactNode;
 }) {
-  const a = ACCENTS[accent];
   const r = rise(step);
   return (
-    <Card size="sm" className={cn("relative min-w-0 bg-linear-to-br via-transparent to-transparent", a.wash, r.className)} style={r.style}>
-      <span aria-hidden="true" className={cn("absolute inset-x-0 top-0 h-0.5 opacity-70", a.bar)} />
-      <CardContent className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="flex items-center gap-2 text-sm font-semibold">
-            <span className={cn("flex h-7 w-7 items-center justify-center rounded-lg", a.icon)}>
-              <Icon className="h-3.5 w-3.5" />
-            </span>
-            {title}
-          </h2>
-          {href && (
-            <Link href={href} aria-label={`Otevřít ${title}`} className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          )}
-        </div>
-        <div>
-          <p className="font-heading text-2xl leading-tight font-bold tabular-nums sm:text-[1.65rem]">{lead}</p>
-          <p className="text-xs text-muted-foreground">{leadLabel}</p>
-        </div>
-        {visual}
-        <dl className="divide-y border-t">{children}</dl>
-      </CardContent>
-    </Card>
+    <section className={cn("min-w-0 space-y-3 rounded-2xl border bg-card p-5", r.className)} style={r.style}>
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="flex items-center gap-2.5 font-heading text-lg font-extrabold tracking-[-0.3px]">
+          <span className="flex size-8 items-center justify-center rounded-[10px] bg-mint-soft text-teal">
+            <Icon className="size-4" />
+          </span>
+          {title}
+        </h2>
+        {href && (
+          <Link href={href} aria-label={`Otevřít ${title}`} className="rounded-full p-1 text-muted-foreground transition-colors hover:bg-hover hover:text-foreground">
+            <ArrowRight className="size-4" />
+          </Link>
+        )}
+      </div>
+      <div>
+        <p className="font-heading text-[28px] leading-tight font-extrabold tracking-[-1px] tabular-nums">{lead}</p>
+        <p className="text-[13px] text-muted-foreground">{leadLabel}</p>
+      </div>
+      {visual}
+      <dl className="divide-y border-t">{children}</dl>
+    </section>
   );
 }
 
-/** Štítek se stavem dne pod pozdravem. */
-function Chip({ className, children }: { className: string; children: React.ReactNode }) {
+/** Změna proti minulému měsíci: ↗ teal, ↘ oranžová (README, KPI karta). */
+function Trend({ delta, children }: { delta: number; children: React.ReactNode }) {
+  const up = delta >= 0;
+  const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium", className)}>
-      <span className="h-1.5 w-1.5 rounded-full bg-current" />
-      {children}
+    <span>
+      <span className={cn("inline-flex items-center gap-0.5 font-bold", up ? "text-teal" : "text-[#B4532A] dark:text-orange-300")}>
+        <Icon className="size-3.5" />
+        {children}
+      </span>{" "}
     </span>
   );
 }
 
+const SHORT_MONTHS = ["led", "úno", "bře", "dub", "kvě", "čvn", "čvc", "srp", "zář", "říj", "lis", "pro"];
+
+/** Měsíční příjem: přijaté platby za posledních 6 měsíců, aktuální měsíc mint. */
+function IncomeChart({ series, className, style }: { series: ChartSeries; className?: string; style?: React.CSSProperties }) {
+  const data = series.data.slice(-6);
+  const max = Math.max(...data.map((d) => d.value), 1);
+  const current = data.at(-1)?.value ?? 0;
+  const prev = data.at(-2)?.value ?? 0;
+  const pct = prev > 0 ? Math.round(((current - prev) / prev) * 100) : null;
+  const thousands = (v: number) => (v / 1000).toLocaleString("cs-CZ", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  return (
+    <section className={cn("rounded-2xl border bg-card p-5", className)} style={style}>
+      <CardHead
+        title="Měsíční příjem"
+        sub="Přijaté platby po měsících, tis. Kč"
+        aside={pct !== null && <Trend delta={pct}>{Math.abs(pct)} %</Trend>}
+      />
+      <div className="flex h-44 items-end gap-2.5" role="img" aria-label={data.map((d) => `${d.month}: ${formatCurrency(d.value)}`).join(", ")}>
+        {data.map((d, i) => {
+          const last = i === data.length - 1;
+          return (
+            <div key={d.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
+              <span className="text-xs font-bold text-muted-foreground tabular-nums">{thousands(d.value)}</span>
+              <span
+                className={cn("animate-grow block w-full rounded-t-[10px] rounded-b-[4px]", last ? "bg-mint" : "bg-navy dark:bg-[#24324b]")}
+                style={{ height: `${Math.max((d.value / max) * 100, 3)}%`, "--delay": `${200 + i * 50}ms` } as React.CSSProperties}
+              />
+              <span className="text-xs text-muted-foreground">{SHORT_MONTHS[Number(d.month.split("/")[0]) - 1]}</span>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+const DEAL_STEPS = [
+  { key: "new", fill: "bg-[var(--st-blue-dot)]" },
+  { key: "contacted", fill: "bg-[var(--st-yellow-dot)]" },
+  { key: "responding", fill: "bg-mint" },
+  { key: "converted", fill: "bg-navy dark:bg-mint" },
+] as const;
+
+/** Obchod: oslovení podle stavu (Nový → Osloven → Reaguje → Klient). */
+function DealsCard({ sales, className, style }: { sales: DashboardData["sales"]; className?: string; style?: React.CSSProperties }) {
+  const max = Math.max(...DEAL_STEPS.map((s) => sales.byStatus[s.key]), 1);
+  return (
+    <section className={cn("rounded-2xl border bg-card p-5", className)} style={style}>
+      <CardHead title="Obchod" sub="Oslovení podle stavu" href="/prospects" linkLabel="Oslovení" />
+      <ul className="space-y-3.5">
+        {DEAL_STEPS.map((s, i) => {
+          const n = sales.byStatus[s.key];
+          return (
+            <li key={s.key} className="grid grid-cols-[96px_minmax(0,1fr)_32px] items-center gap-3">
+              <StatusBadge map={prospectStatus} value={s.key} />
+              <span className="h-2.5 overflow-hidden rounded-full bg-muted" aria-hidden="true">
+                {n > 0 && (
+                  <span
+                    className={cn("animate-meter block h-full rounded-full", s.fill)}
+                    style={{ width: `${(n / max) * 100}%`, "--delay": `${260 + i * 90}ms` } as React.CSSProperties}
+                  />
+                )}
+              </span>
+              <span className="text-right font-heading text-lg leading-none font-extrabold tabular-nums">{n}</span>
+            </li>
+          );
+        })}
+      </ul>
+      {(sales.openProjects > 0 || sales.followUpsDue > 0) && (
+        <dl className="mt-4 divide-y border-t">
+          {sales.openProjects > 0 && (
+            <Row
+              label={`${sales.openProjects} ${plural(sales.openProjects, "rozpracovaná zakázka", "rozpracované zakázky", "rozpracovaných zakázek")} k vyfakturování`}
+              value={formatCurrency(sales.openProjectsValue)}
+            />
+          )}
+          <Row
+            label="Follow-upy k vyřízení"
+            value={sales.followUpsDue}
+            hint={sales.followUpsOverdue ? `${sales.followUpsOverdue} po termínu` : undefined}
+            tone={sales.followUpsOverdue ? "bad" : "default"}
+            href="/prospects"
+          />
+        </dl>
+      )}
+    </section>
+  );
+}
+
 /**
- * Dashboard: pozdrav a souhrn, „Dnes“ (co je potřeba udělat) a přehled pro
- * řízení ve čtyřech oblastech. Na mobilu nahoře pozdrav a Dnes, oblasti pod sebou.
+ * Dashboard (README, CoreDashboard): pozdrav a souhrn, KPI (mint jen když je co
+ * oslovit), Na dnešek s týdnem, měsíční příjem a obchod podle stavu. Pod tím
+ * přehled peněz, klientů a provozu.
  */
 export function DashboardClient({ data }: { data: DashboardData }) {
   const { today, isSales, agenda, inbox, money, clients, sales, ops } = data;
@@ -255,190 +364,224 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   ]
     .filter(Boolean)
     .join(" ");
+  const date = dateHeading(today);
 
-  const quickActions = [
-    { label: "Oslovení", href: "/prospects/new", icon: Briefcase },
+  // Primární akce: faktura (obchodník oslovení), ostatní sekundární.
+  const primary = isSales ? { label: "Oslovení", href: "/prospects/new" } : { label: "Faktura", href: "/invoices/new" };
+  const secondary = [
+    ...(!isSales ? [{ label: "Oslovení", href: "/prospects/new", icon: Target }] : []),
     { label: "Klient", href: "/clients/new", icon: UserPlus },
-    ...(!isSales ? [{ label: "Faktura", href: "/invoices/new", icon: Receipt }] : []),
     { label: "Úkol", href: "/backlog/new", icon: TicketCheck },
   ];
 
+  const series = (key: string) => data.chartSeries.find((s) => s.key === key);
+  const monthDelta = (key: string) => {
+    const d = series(key)?.data;
+    return d && d.length > 1 ? d[d.length - 1].value - d[d.length - 2].value : null;
+  };
+  const invoicedDelta = monthDelta("invoiced");
+  const revenue = series("revenue");
   const result = money ? money.paid - money.costs : 0;
   const headerRise = rise(0);
 
   return (
-    <div className="space-y-4 sm:space-y-5">
-      {/* Úvodní pás: pozdrav, souhrn dne a rychlé akce. Pixelový vzor odkazuje na SoloPixel. */}
-      <header className={cn("relative overflow-hidden rounded-2xl bg-card px-4 py-5 ring-1 ring-foreground/10 sm:px-6 lg:py-4", headerRise.className)} style={headerRise.style}>
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_140%_at_0%_0%,color-mix(in_oklch,var(--primary)_13%,transparent),transparent_62%)]"
-        />
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-0 w-2/3 bg-[radial-gradient(var(--primary)_1.1px,transparent_1.6px)] [background-size:14px_14px] opacity-[0.22] [mask-image:linear-gradient(to_left,black,transparent_85%)] dark:opacity-[0.16]"
-        />
-        <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-          <div className="space-y-2">
-            <p className="text-xs font-medium tracking-wide text-primary uppercase">{dateHeading(today)}</p>
-            <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">{data.name ? `Ahoj ${data.name}` : "Ahoj"}</h1>
-            <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">{summary}</p>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {todo === 0 && <Chip className="bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">Nic nehoří</Chip>}
-              {overdue > 0 && <Chip className="bg-rose-500/12 text-rose-700 dark:text-rose-300">{overdue} po termínu</Chip>}
-              {todayTodo > 0 && <Chip className="bg-primary/12 text-primary">{todayTodo} na dnešek</Chip>}
-              {inbox.length > 0 && <Chip className="bg-fuchsia-500/12 text-fuchsia-700 dark:text-fuchsia-300">{inbox.length} čeká na tebe</Chip>}
-              {money && money.overdueCount > 0 && (
-                <Chip className="bg-amber-500/12 text-amber-700 dark:text-amber-300">po splatnosti {formatCurrency(money.overdueSum)}</Chip>
-              )}
-            </div>
-          </div>
-          {/* Rychlé akce: na mobilu dlaždice v řadě, jinak tlačítka. */}
-          <nav aria-label="Rychlé akce" className={cn("grid gap-2 sm:flex sm:flex-wrap lg:justify-end", quickActions.length === 4 ? "grid-cols-4" : "grid-cols-3")}>
-            {quickActions.map((a) => (
-              <Link
-                key={a.href}
-                href={a.href}
-                className="flex flex-col items-center gap-1 rounded-xl bg-background/70 px-2 py-2.5 text-xs font-medium ring-1 ring-foreground/10 backdrop-blur-sm transition-all hover:-translate-y-px hover:ring-primary/40 active:translate-y-0 sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-3.5 sm:py-1.5 sm:text-sm"
-              >
-                <a.icon className="h-4 w-4 text-primary sm:h-3.5 sm:w-3.5" />
-                <span>
-                  <span className="hidden sm:inline">+ </span>
-                  {a.label}
-                </span>
-              </Link>
-            ))}
-          </nav>
+    <div className="space-y-4">
+      {/* Hlavička: pozdrav s ruční poznámkou, souhrn dne, akce vpravo */}
+      <header className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-3", headerRise.className)} style={headerRise.style}>
+        <div className="min-w-0">
+          <h1 className={cn(pageTitleClass, "flex flex-wrap items-baseline gap-x-4")}>
+            {data.name ? `Ahoj ${data.name}` : "Ahoj"}
+            {todo === 0 && (
+              <span className="inline-block -rotate-[4deg] font-hand text-[26px] leading-none font-bold tracking-normal whitespace-nowrap text-teal">
+                nic nehoří
+              </span>
+            )}
+          </h1>
+          <p className="mt-1.5 max-w-[70ch] text-[15px] text-muted-foreground">
+            {date.charAt(0).toUpperCase() + date.slice(1)}. {summary}
+          </p>
         </div>
+        <nav aria-label="Rychlé akce" className="flex flex-wrap items-center gap-2.5">
+          {secondary.map((a) => (
+            <Button key={a.href} variant="outline" size="sm" nativeButton={false} render={<Link href={a.href} />}>
+              <a.icon />
+              {a.label}
+            </Button>
+          ))}
+          <Button nativeButton={false} render={<Link href={primary.href} />}>
+            <Plus />
+            {isSales ? primary.label : "Nová faktura"}
+          </Button>
+        </nav>
       </header>
 
-      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_26rem]">
+      {/* KPI: dnešní čísla, „K oslovení dnes“ mint jen když je > 0 */}
+      <KpiGrid>
+        {money ? (
+          <>
+            <KpiCard
+              icon={FileText}
+              label="Vystaveno tento měsíc"
+              value={formatCurrency(money.invoiced)}
+              sub={
+                invoicedDelta !== null && invoicedDelta !== 0 ? (
+                  <>
+                    <Trend delta={invoicedDelta}>{formatCurrency(Math.abs(invoicedDelta))}</Trend>proti minulému měsíci
+                  </>
+                ) : (
+                  "stejně jako minulý měsíc"
+                )
+              }
+              {...rise(1)}
+            />
+            <KpiCard
+              icon={Wallet}
+              label="Zaplaceno"
+              value={formatCurrency(money.paid)}
+              sub={
+                money.unpaidCount > 0
+                  ? `${money.unpaidCount} ${plural(money.unpaidCount, "faktura čeká", "faktury čekají", "faktur čeká")}`
+                  : "vše zaplaceno"
+              }
+              {...rise(2)}
+            />
+          </>
+        ) : (
+          <>
+            <KpiCard icon={Handshake} label="V jednání" value={sales.inProgress} sub="osloveno nebo reaguje" {...rise(1)} />
+            <KpiCard icon={Briefcase} label="K oslovení" value={sales.fresh} sub="nové kontakty" {...rise(2)} />
+          </>
+        )}
+        <KpiCard
+          icon={Users}
+          label="Aktivní klienti"
+          value={clients.active}
+          sub={
+            clients.newThisMonth > 0 ? (
+              <>
+                <Trend delta={1}>{clients.newThisMonth}</Trend>tento měsíc
+              </>
+            ) : (
+              "bez nových tento měsíc"
+            )
+          }
+          {...rise(3)}
+        />
+        <Link href="/prospects" className="animate-rise block rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ring/35 [&>div]:h-full" style={rise(4).style}>
+          <KpiCard
+            icon={Target}
+            label="K oslovení dnes"
+            tone={sales.followUpsDue > 0 ? "mint" : "default"}
+            value={sales.followUpsDue}
+            sub={
+              sales.followUpsOverdue > 0
+                ? `${sales.followUpsOverdue} ${plural(sales.followUpsOverdue, "follow-up", "follow-upy", "follow-upů")} po termínu`
+                : sales.followUpsDue > 0
+                  ? "follow-upy na dnešek"
+                  : "žádný follow-up"
+            }
+          />
+        </Link>
+      </KpiGrid>
+
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_440px]">
         <TodayCard
           agenda={agenda}
           inbox={inbox}
           today={today}
           calendarHref={isSales ? undefined : "/calendar"}
-          className={cn("xl:order-2", rise(1).className)}
-          style={rise(1).style}
+          {...rise(5)}
         />
 
-        <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2 xl:order-1">
-          {data.chartSeries.length > 0 && <TrendTiles series={data.chartSeries} className={cn("sm:col-span-2", rise(2).className)} style={rise(2).style} />}
+        <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
+          {revenue && revenue.data.length > 1 && <IncomeChart series={revenue} {...rise(6)} />}
+          <DealsCard sales={sales} {...rise(7)} />
+        </div>
+      </div>
 
-          {money && (
-            <Area
-              title="Peníze"
-              icon={Wallet}
-              accent="emerald"
-              href="/invoices"
-              step={3}
-              lead={formatCurrency(money.mrr)}
-              leadLabel={<>pravidelně měsíčně (MRR), ročně {formatCurrency(money.mrr * 12)}</>}
-              visual={<Progress value={money.paid} max={money.invoiced} label="Zaplaceno z vyfakturovaného tento měsíc" className="bg-emerald-500" />}
-            >
-              <Row label="Vyfakturováno tento měsíc" value={formatCurrency(money.invoiced)} href="/invoices" />
-              <Row label="Zaplaceno tento měsíc" value={formatCurrency(money.paid)} tone="good" />
-              <Row
-                label="Náklady tento měsíc"
-                value={formatCurrency(money.costs)}
-                hint={`plán ${formatCurrency(money.costsPlan)}`}
-                tone={money.costs > money.costsPlan ? "warn" : "default"}
-                href="/costs"
-              />
-              <Row label="Zůstává (zaplaceno − náklady)" value={formatCurrency(result)} tone={result >= 0 ? "good" : "bad"} />
-              <Row
-                label="Nezaplacené faktury"
-                value={money.unpaidCount ? formatCurrency(money.unpaidSum) : "0 Kč"}
-                hint={
-                  money.unpaidCount
-                    ? `${money.unpaidCount} ${plural(money.unpaidCount, "faktura", "faktury", "faktur")}${money.overdueCount ? `, ${money.overdueCount} po splatnosti` : ""}`
-                    : "vše zaplaceno"
-                }
-                tone={money.overdueCount ? "bad" : "default"}
-                href="/invoices"
-              />
-            </Area>
-          )}
-
+      {/* Přehled pro řízení: peníze, klienti, provoz */}
+      <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {money && (
           <Area
-            title="Klienti"
-            icon={Users}
-            accent="primary"
-            href="/clients"
-            step={4}
-            lead={clients.active}
-            leadLabel={`${plural(clients.active, "aktivní klient", "aktivní klienti", "aktivních klientů")}${isSales ? " (tvoji)" : ""}`}
-            visual={
-              <Meter
-                segments={[
-                  { label: "Aktivní", value: clients.active, className: "bg-primary" },
-                  { label: "V přípravě", value: clients.onboarding, className: "bg-sky-400" },
-                  { label: "Pozastavení", value: clients.paused, className: "bg-amber-400" },
-                ]}
-              />
-            }
-          >
-            <Row label="Noví tento měsíc" value={clients.newThisMonth} tone={clients.newThisMonth ? "good" : "default"} href="/clients" />
-            {clients.subscriptions !== null && <Row label="Aktivní předplatná" value={clients.subscriptions} />}
-            {!!clients.promoEnding && <Row label="Končí akce do 30 dní" value={clients.promoEnding} hint="další faktura v plné ceně" tone="warn" href="/calendar" />}
-          </Area>
-
-          <Area
-            title="Obchod"
-            icon={Handshake}
-            accent="sky"
-            href="/prospects"
-            step={5}
-            lead={formatCurrency(sales.openProjectsValue)}
-            leadLabel={`${sales.openProjects} ${plural(sales.openProjects, "rozpracovaná zakázka", "rozpracované zakázky", "rozpracovaných zakázek")} k vyfakturování`}
-            visual={
-              <Meter
-                segments={[
-                  { label: "K oslovení", value: sales.fresh, className: "bg-slate-300 dark:bg-slate-500" },
-                  { label: "V jednání", value: sales.inProgress, className: "bg-sky-500" },
-                ]}
-              />
-            }
+            title="Peníze"
+            icon={Wallet}
+            href="/invoices"
+            step={8}
+            lead={formatCurrency(money.mrr)}
+            leadLabel={<>pravidelně měsíčně (MRR), ročně {formatCurrency(money.mrr * 12)}</>}
+            visual={<Progress value={money.paid} max={money.invoiced} label="Zaplaceno z vyfakturovaného tento měsíc" className="bg-[var(--st-green-dot)]" />}
           >
             <Row
-              label="Follow-upy k vyřízení"
-              value={sales.followUpsDue}
-              hint={sales.followUpsOverdue ? `${sales.followUpsOverdue} po termínu` : undefined}
-              tone={sales.followUpsOverdue ? "bad" : "default"}
-              href="/prospects"
+              label="Náklady tento měsíc"
+              value={formatCurrency(money.costs)}
+              hint={`plán ${formatCurrency(money.costsPlan)}`}
+              tone={money.costs > money.costsPlan ? "warn" : "default"}
+              href="/costs"
+            />
+            <Row label="Zůstává (zaplaceno − náklady)" value={formatCurrency(result)} tone={result >= 0 ? "good" : "bad"} />
+            <Row
+              label="Nezaplacené faktury"
+              value={money.unpaidCount ? formatCurrency(money.unpaidSum) : "0 Kč"}
+              hint={
+                money.unpaidCount
+                  ? `${money.unpaidCount} ${plural(money.unpaidCount, "faktura", "faktury", "faktur")}${money.overdueCount ? `, ${money.overdueCount} po splatnosti` : ""}`
+                  : "vše zaplaceno"
+              }
+              tone={money.overdueCount ? "bad" : "default"}
+              href="/invoices"
             />
           </Area>
+        )}
 
-          {ops && (
-            <Area
-              title="Provoz"
-              icon={Wrench}
-              accent="violet"
-              href="/backlog"
-              step={6}
-              lead={ops.open}
-              leadLabel={`${plural(ops.open, "otevřený úkol", "otevřené úkoly", "otevřených úkolů")} v Backlogu`}
-              visual={
-                <Meter
-                  segments={[
-                    { label: "K řešení", value: ops.byStatus.open, className: "bg-slate-300 dark:bg-slate-500" },
-                    { label: "Rozpracováno", value: ops.byStatus.in_progress, className: "bg-violet-500" },
-                    { label: "Review", value: ops.byStatus.code_review, className: "bg-sky-400" },
-                    { label: "Čeká na klienta", value: ops.byStatus.waiting_client, className: "bg-amber-400" },
-                  ]}
-                />
-              }
-            >
-              <Row label="Na mně" value={ops.mine} href="/backlog" />
-              {ops.urgent > 0 && <Row label="Urgentní" value={ops.urgent} tone="bad" href="/backlog" />}
-              <Row label="Klient čeká na odpověď" value={ops.awaitingReply} tone={ops.awaitingReply ? "warn" : "default"} href="/backlog" />
-              <Row label="Nezpracované podklady" value={ops.submissions} tone={ops.submissions ? "warn" : "default"} href="/submissions" />
-              <Row label="Domény k obnovení do 30 dní" value={ops.domainsSoon} tone={ops.domainsSoon ? "warn" : "default"} href="/domains" />
-              {ops.websWithoutTracking > 0 && <Row label="Weby bez měření" value={ops.websWithoutTracking} tone="warn" href="/clients" />}
-            </Area>
-          )}
+        <Area
+          title="Klienti"
+          icon={Users}
+          href="/clients"
+          step={9}
+          lead={clients.active}
+          leadLabel={`${plural(clients.active, "aktivní klient", "aktivní klienti", "aktivních klientů")}${isSales ? " (tvoji)" : ""}`}
+          visual={
+            <Meter
+              segments={[
+                { label: "Aktivní", value: clients.active, className: "bg-[var(--st-green-dot)]" },
+                { label: "V přípravě", value: clients.onboarding, className: "bg-[var(--st-yellow-dot)]" },
+                { label: "Pozastavení", value: clients.paused, className: "bg-[var(--st-gray-dot)]" },
+              ]}
+            />
+          }
+        >
+          <Row label="Noví tento měsíc" value={clients.newThisMonth} tone={clients.newThisMonth ? "good" : "default"} href="/clients" />
+          {clients.subscriptions !== null && <Row label="Aktivní předplatná" value={clients.subscriptions} />}
+          {!!clients.promoEnding && <Row label="Končí akce do 30 dní" value={clients.promoEnding} hint="další faktura v plné ceně" tone="warn" href="/calendar" />}
+        </Area>
 
-        </div>
+        {ops && (
+          <Area
+            title="Provoz"
+            icon={Wrench}
+            href="/backlog"
+            step={10}
+            lead={ops.open}
+            leadLabel={`${plural(ops.open, "otevřený úkol", "otevřené úkoly", "otevřených úkolů")} v Backlogu`}
+            visual={
+              <Meter
+                segments={[
+                  { label: "K řešení", value: ops.byStatus.open, className: "bg-[var(--st-blue-dot)]" },
+                  { label: "Rozpracováno", value: ops.byStatus.in_progress, className: "bg-mint" },
+                  { label: "Review", value: ops.byStatus.code_review, className: "bg-navy dark:bg-[var(--st-gray-dot)]" },
+                  { label: "Čeká na klienta", value: ops.byStatus.waiting_client, className: "bg-[var(--st-yellow-dot)]" },
+                ]}
+              />
+            }
+          >
+            <Row label="Na mně" value={ops.mine} href="/backlog" />
+            {ops.urgent > 0 && <Row label="Urgentní" value={ops.urgent} tone="bad" href="/backlog" />}
+            <Row label="Klient čeká na odpověď" value={ops.awaitingReply} tone={ops.awaitingReply ? "warn" : "default"} href="/backlog" />
+            <Row label="Nezpracované podklady" value={ops.submissions} tone={ops.submissions ? "warn" : "default"} href="/submissions" />
+            <Row label="Domény k obnovení do 30 dní" value={ops.domainsSoon} tone={ops.domainsSoon ? "warn" : "default"} href="/domains" />
+            {ops.websWithoutTracking > 0 && <Row label="Weby bez měření" value={ops.websWithoutTracking} tone="warn" href="/clients" />}
+          </Area>
+        )}
       </div>
     </div>
   );

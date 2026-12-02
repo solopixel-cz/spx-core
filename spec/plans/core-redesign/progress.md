@@ -62,3 +62,33 @@ Vynecháno (předloha ukazuje, CRM to nemá):
 - Nápověda zkratek pod tabulkou: až s klávesovými zkratkami ve fázi 4.
 
 Ověřeno: `tsc` a lint čisté (jen známá varování), `next build` prochází. V prohlížeči Oslovení, Klienti, Fakturace a Domény ve světlém i tmavém režimu na 1440 a 1280 px. Okno prohlížeče se pod 1440 px nezmenší, 1280 px je proto ověřené v rámečku (iframe) širokém 1280 px.
+
+## Fáze 3: detaily a nástroje (2. 12. 2026, schváleno)
+
+- **Po schválení:** dashboard má při načítání skeleton celého rozložení (`dashboard-skeleton.tsx`, Suspense v `app/(app)/page.tsx`), dřív naskakovaly KPI postupně. Popis Kalendáře zkrácen na jeden řádek (šířka 62ch jako ostatní hlavičky).
+
+- **Detail oslovení** (`prospect-detail-client.tsx`):
+  - hlavička (jméno, firma · město · kategorie, Upravit + ⋯ s Demo vizitkou a Archivovat),
+  - pruh průběhu Nový → Osloven → Reaguje → Klient (aktuální mint, hotové navy; Nemá zájem / Nedostupný jako pilulka vpravo),
+  - vlevo Aktivita, vpravo panel 380 px s údaji (stav, poslední e-mail, follow-up, kontakty, kategorie, vlastník, zdroj) a „Další krok“ (Zapsat kontakt mint, Vytvořit klienta, Nemá zájem, Nedostupný, Uvolnit kontakt). Formuláře kontaktu a stavu se rozbalí v kartě jako dřív.
+  - Záložka Oslovení (e-mail) zůstala, jen bez velkých písmen v popiscích.
+- **Aktivita** (`activity-tab.tsx`, sdílí detail oslovení i klienta): pole na poznámku (Enter uloží), přepínač Vše / Poznámky / E-maily, časová osa se čtverečky (mint hovor, navy změna stavu, prázdný ostatní), autor a „dnes 9:12“. Po uložení poznámky se aktivita v detailu oslovení načte znovu (dřív se ukázala až po obnovení stránky).
+- **Detail klienta** (`client-detail-client.tsx`): hlavička v kartě (avatar 64, jméno 28, stav a HUB v paletě stavů, kontakty a služby jako čipy, akce vpravo s primární „Faktura“), KPI (Předplatné měsíčně, Faktury, Tickety, Služby; tapnutí přepne záložku), záložky s počty, v Přehledu Předplatné + Poslední faktury, pod nimi Kontakty, Obchodní vlastník, Poznámky a Archivovat. Předplatné (`subscription-card.tsx`) podle předlohy: služba a cena v boxu, upozornění na akci jantarově, stav přes `StatusBadge`.
+- **Nová faktura** (`invoice-form.tsx`): odběratel jako vybraná karta se „Změnit“, položky v řádcích s přetažením za úchyt (i šipkami z klávesnice) a místem pro puštění, „Z ceníku“ s tarify vizitky z `lib/plans` (Start 349, Růst 549, Náskok 749, popis s `{obdobi}`), přilepený souhrn s navy „K úhradě“, splatnost jako přepínač 7 / 14 / 30 dní nebo Datum.
+- **Backlog** (`tickets-page-client.tsx`, `backlog-board.tsx`): věta pod nadpisem, přepínač Nástěnka / Seznam, filtry přes `FilterSelect` (s hodnotou), sloupce `--column` se zaoblením 20, čtverečkem barvy stavu, počtem a „+“, karta s typem (a vysokou prioritou) v paletě stavů, avatar řešitele navy s mint iniciálami, při tažení náklon 2° se stínem a místo „Pusť sem“. Opravena hydratační chyba dnd-kitu (pevné `id` u `DndContext`).
+- **Kalendář** (`calendar-page-client.tsx`, `calendar-event.tsx`): barvy podle README (mint follow-upy, odpovědi a podklady; navy fakturace; jantar splatnosti, domény, akce a platby; červená po termínu, šedá hotovo), dnešek navy čtverec s mint číslem, vpravo vybraný den, Po termínu, Příštích dní a Legenda.
+- **Dashboard** (`dashboard-client.tsx`, `today-card.tsx`): pozdrav s ruční poznámkou „nic nehoří“ (Caveat, jen když není nic k vyřízení), akce Oslovení / Klient / Úkol + primární Nová faktura, KPI (Vystaveno se změnou proti minulému měsíci, Zaplaceno, Aktivní klienti, K oslovení dnes mint jen když > 0), Na dnešek s týdnem a akcí u položky, Měsíční příjem (sloupce za 6 měsíců), Obchod podle stavu. Pod tím zůstaly Peníze, Klienti a Provoz v nové kartě.
+- Nový token `--column` (sloupce nástěnky), písmo `--font-hand` (Caveat, bez přednačtení), `SegmentedControl` ve `filter-bar.tsx`.
+
+### Co z předlohy chybí v datech (vynecháno)
+
+- **Detail klienta, „Návštěvy vizitky“:** CRM návštěvy nemá. Zdroj by byl GA4 vizitky (HUB už statistiky z GA4 tahá), dalo by se převzít přes stejné API. Místo toho KPI Služby.
+- **Detail oslovení, tip Pixely:** skutečný tip nemáme, karta vynechána. Zdroj by mohla být jednoduchá pravidla (např. otevřel e-mail 3×, neodpověděl → zavolej).
+- **Detail oslovení, „Odložit“:** akce neexistuje (posunout follow-up jde přes Zapsat kontakt). Na jejím místě Uvolnit kontakt.
+- **Detail oslovení, „@ zmíní kolegu“:** zmínky v poznámkách nejsou, v nápovědě pole jen „Enter uloží“.
+- **Měsíční příjem, „MRR“:** historie MRR se neukládá. Graf ukazuje přijaté platby po měsících (z faktur). MRR dnes je v kartě Peníze.
+- **Dashboard, „Schůzka“ a čas u položek:** schůzky z Google Kalendáře se do CRM nečtou (kalendář je jen export), události mají den bez času.
+- **Nová faktura:** „Poslat e-mailem s QR platbou“ při vystavení API neumí (posílá se z detailu faktury), „neplátce DPH“ pod částkou vynecháno. Tlačítka Vystavit / Uložit koncept jsou v přilepeném souhrnu, ne v hlavičce (formulář se používá i v okně a pro úpravu).
+- **Backlog, termín u karty:** tickety termín nemají, karta ukazuje datum založení. Filtr „Můj“ = Řešitel.
+- **Kalendář, přepínač Týden / Měsíc a „Google Kalendář: připojeno“:** týdenní pohled není (na mobilu je den s týdenním pásem), Google Kalendář je export přes odkaz, tlačítko zůstalo „Google Kalendář a souhrn“.
+- **Dashboard, vývoj za 12 měsíců (malé dlaždice):** nahrazen grafem Měsíční příjem a KPI. Kdybys dlaždice chtěl zpátky, komponenta `trend-tiles.tsx` zůstala.

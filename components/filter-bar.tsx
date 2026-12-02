@@ -160,3 +160,45 @@ export function FilterSelect({
     </Select>
   );
 }
+
+/** Přepínač pohledu (seznam / nástěnka, týden / měsíc): bílá pilulka, aktivní navy. */
+export function SegmentedControl<K extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  className,
+}: {
+  options: Array<{ key: K; label: string; icon?: React.ComponentType<{ className?: string }> }>;
+  value: K;
+  onChange: (key: K) => void;
+  /** Popis skupiny pro čtečky. */
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className={cn("inline-flex gap-0.5 rounded-full border bg-card p-1", className)}>
+      {options.map((o) => {
+        const on = o.key === value;
+        const Icon = o.icon;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            role="radio"
+            aria-checked={on}
+            aria-label={o.label}
+            onClick={() => onChange(o.key)}
+            className={cn(
+              "inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold whitespace-nowrap text-muted-foreground transition-colors duration-150 outline-none focus-visible:ring-4 focus-visible:ring-ring/35",
+              on ? "bg-primary text-primary-foreground" : "hover:text-foreground"
+            )}
+          >
+            {Icon && <Icon className="size-4" />}
+            <span className={Icon ? "max-sm:hidden" : undefined}>{o.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

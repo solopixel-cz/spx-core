@@ -27,72 +27,62 @@ export const KIND_ICONS: Record<CalendarKind, typeof Banknote> = {
   submission: ClipboardList,
 };
 
-/** Barva podle druhu; úkol po termínu je vždy červený, hotové šedé. */
-export function tone(e: CalendarEvent, today: string): string {
-  if (isOverdue(e, today)) return "rose";
-  if (e.state === "done") return "zinc";
+/**
+ * Barva podle druhu (README, Kalendář): mint schůzky a follow-upy, navy fakturace,
+ * jantar splatnosti, domény a platby. Po termínu vždy červená, hotové šedé.
+ */
+export type EventTone = "mint" | "navy" | "amber" | "red" | "gray";
+
+export function tone(e: CalendarEvent, today: string): EventTone {
+  if (isOverdue(e, today)) return "red";
+  if (e.state === "done") return "gray";
   return (
     {
-      issue: "sky",
-      issued: "zinc",
+      issue: "navy",
+      issued: "navy",
       due: "amber",
-      domain: "violet",
-      promo: "emerald",
-      cost: "slate",
-      followup: "teal",
-      reply: "fuchsia",
-      submission: "emerald",
+      domain: "amber",
+      promo: "amber",
+      cost: "amber",
+      followup: "mint",
+      reply: "mint",
+      submission: "mint",
     } as const
   )[e.kind];
 }
 
-export const CHIP: Record<string, string> = {
-  rose: "bg-rose-500/10 text-rose-700 before:bg-rose-500 dark:text-rose-300",
-  zinc: "bg-muted text-muted-foreground line-through decoration-muted-foreground/40 before:bg-zinc-400",
-  sky: "bg-sky-500/10 text-sky-800 before:bg-sky-500 dark:text-sky-300",
-  amber: "bg-amber-500/10 text-amber-800 before:bg-amber-500 dark:text-amber-300",
-  violet: "bg-violet-500/10 text-violet-800 before:bg-violet-500 dark:text-violet-300",
-  emerald: "bg-emerald-500/10 text-emerald-800 before:bg-emerald-500 dark:text-emerald-300",
-  slate: "bg-slate-500/10 text-slate-700 before:bg-slate-500 dark:text-slate-300",
-  teal: "bg-teal-500/10 text-teal-800 before:bg-teal-500 dark:text-teal-300",
-  fuchsia: "bg-fuchsia-500/10 text-fuchsia-800 before:bg-fuchsia-500 dark:text-fuchsia-300",
+/** Pilulka události v mřížce měsíce (s tečkou v `before:`). */
+export const CHIP: Record<EventTone, string> = {
+  red: "bg-[var(--st-red-bg)] text-[var(--st-red-fg)] before:bg-[var(--st-red-dot)]",
+  gray: "bg-muted text-muted-foreground line-through decoration-muted-foreground/40 before:bg-[var(--st-gray-dot)]",
+  navy: "bg-navy text-white before:bg-mint dark:bg-foreground dark:text-background dark:before:bg-teal",
+  amber: "bg-[var(--st-yellow-bg)] text-[var(--st-yellow-fg)] before:bg-[var(--st-yellow-dot)]",
+  mint: "bg-mint-soft text-teal before:bg-mint",
 };
 
-export const ICON: Record<string, string> = {
-  rose: "bg-rose-500/10 text-rose-600",
-  zinc: "bg-muted text-muted-foreground",
-  sky: "bg-sky-500/10 text-sky-600",
-  amber: "bg-amber-500/10 text-amber-600",
-  violet: "bg-violet-500/10 text-violet-600",
-  emerald: "bg-emerald-500/10 text-emerald-600",
-  slate: "bg-slate-500/10 text-slate-600",
-  teal: "bg-teal-500/10 text-teal-600",
-  fuchsia: "bg-fuchsia-500/10 text-fuchsia-600",
+export const ICON: Record<EventTone, string> = {
+  red: "bg-[var(--st-red-bg)] text-[var(--st-red-fg)]",
+  gray: "bg-muted text-muted-foreground",
+  navy: "bg-navy text-mint",
+  amber: "bg-[var(--st-yellow-bg)] text-[var(--st-yellow-fg)]",
+  mint: "bg-mint-soft text-teal",
 };
 
 /** Barva popisu druhu události. */
-export const LABEL: Record<string, string> = {
-  rose: "text-rose-600 dark:text-rose-400",
-  zinc: "text-muted-foreground",
-  sky: "text-sky-700 dark:text-sky-400",
-  amber: "text-amber-700 dark:text-amber-400",
-  violet: "text-violet-700 dark:text-violet-400",
-  emerald: "text-emerald-700 dark:text-emerald-400",
-  slate: "text-slate-600 dark:text-slate-400",
-  teal: "text-teal-700 dark:text-teal-400",
-  fuchsia: "text-fuchsia-700 dark:text-fuchsia-400",
+export const LABEL: Record<EventTone, string> = {
+  red: "text-[var(--st-red-fg)]",
+  gray: "text-muted-foreground",
+  navy: "text-foreground",
+  amber: "text-[var(--st-yellow-fg)]",
+  mint: "text-teal",
 };
 
-export const DOT: Record<string, string> = {
-  rose: "bg-rose-500",
-  zinc: "bg-zinc-400",
-  sky: "bg-sky-500",
-  amber: "bg-amber-500",
-  violet: "bg-violet-500",
-  emerald: "bg-emerald-500",
-  slate: "bg-slate-500",
-  teal: "bg-teal-500",
-  fuchsia: "bg-fuchsia-500",
+export const DOT: Record<EventTone, string> = {
+  red: "bg-[var(--st-red-dot)]",
+  gray: "bg-[var(--st-gray-dot)]",
+  navy: "bg-foreground",
+  amber: "bg-[var(--st-yellow-dot)]",
+  mint: "bg-mint",
 };
 
 export function dayLabel(day: string, today: string): string {
@@ -174,46 +164,69 @@ function MarkInvoiced({ e }: { e: CalendarEvent }) {
   );
 }
 
-/** Řádek události; `compact` = hustší varianta pro widget (texty na jeden řádek). */
+/** Řádek události; `compact` = řádek na dashboardu (text na jeden řádek, akce vpravo). */
 export function EventRow({ e, today, showDay, compact }: { e: CalendarEvent; today: string; showDay?: boolean; compact?: boolean }) {
   const t = tone(e, today);
   // Ikona vždy podle druhu (po termínu ji odliší červená barva), hotové fajfka.
   const Icon = e.state === "done" ? Check : KIND_ICONS[e.kind];
+  const actions = (e.action || (e.subscriptionId && e.state === "todo")) && (
+    <>
+      {e.action && (
+        <Button size="xs" variant="outline" className={ACTION_SIZE} render={<Link href={e.action.href} />} nativeButton={false}>
+          {e.action.label}
+        </Button>
+      )}
+      {e.subscriptionId && e.state === "todo" && <MarkInvoiced e={e} />}
+    </>
+  );
+
+  if (compact) {
+    return (
+      <li className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-3 sm:flex-nowrap">
+        <span className={cn("flex size-[38px] shrink-0 items-center justify-center rounded-xl", ICON[t])}>
+          <Icon className="size-[18px]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <Link
+            href={e.href}
+            title={e.title}
+            className={cn("block truncate text-sm leading-snug font-bold hover:underline", e.state === "done" && "text-muted-foreground line-through")}
+          >
+            {e.subject}
+          </Link>
+          <p className="truncate text-[13px] text-muted-foreground">
+            <span className={cn("font-semibold", LABEL[t])}>{eventLabel(e, today)}</span>
+            {e.detail && <> · {e.detail}</>}
+          </p>
+        </div>
+        {showDay && (
+          <span className={cn("shrink-0 text-[13px] font-bold tabular-nums", t === "red" && "text-[var(--st-red-fg)]")}>{shortDay(e.day, today)}</span>
+        )}
+        {actions && <div className="flex shrink-0 items-center gap-1.5 max-sm:basis-full max-sm:pl-[50px]">{actions}</div>}
+      </li>
+    );
+  }
+
   return (
-    <li className={cn("flex items-start", compact ? "gap-2.5 py-2" : "gap-3 py-2.5")}>
-      <span className={cn("mt-0.5 flex shrink-0 items-center justify-center rounded-full", compact ? "h-6 w-6" : "h-7 w-7", ICON[t])}>
-        <Icon className="h-3.5 w-3.5" />
+    <li className="flex items-start gap-3 py-2.5">
+      <span className={cn("mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-[10px]", ICON[t])}>
+        <Icon className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-[11px] tracking-wide uppercase">
+        <p className="text-xs">
           <span className={cn("font-semibold", LABEL[t])}>{eventLabel(e, today)}</span>
-          {showDay && <span className="text-muted-foreground"> · {compact ? shortDay(e.day, today) : dayLabel(e.day, today)}</span>}
+          {showDay && <span className="text-muted-foreground"> · {dayLabel(e.day, today)}</span>}
         </p>
         <Link
           href={e.href}
           title={e.title}
-          className={cn("block text-sm leading-snug font-medium hover:underline", compact && "truncate", e.state === "done" && "text-muted-foreground line-through")}
+          className={cn("block text-sm leading-snug font-bold hover:underline", e.state === "done" && "text-muted-foreground line-through")}
         >
           {e.subject}
         </Link>
-        {e.detail && <p className={cn("text-xs text-muted-foreground", compact && "truncate")}>{e.detail}</p>}
+        {e.detail && <p className="text-xs text-muted-foreground">{e.detail}</p>}
         {/* Akce pod textem, aby se text nelámal vedle tlačítek. */}
-        {(e.action || (e.subscriptionId && e.state === "todo")) && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-            {e.action && (
-              <Button
-                size="xs"
-                variant={isOverdue(e, today) || e.day === today ? "default" : "outline"}
-                className={ACTION_SIZE}
-                render={<Link href={e.action.href} />}
-                nativeButton={false}
-              >
-                {e.action.label}
-              </Button>
-            )}
-            {e.subscriptionId && e.state === "todo" && <MarkInvoiced e={e} />}
-          </div>
-        )}
+        {actions && <div className="mt-1.5 flex flex-wrap items-center gap-1.5">{actions}</div>}
       </div>
     </li>
   );
