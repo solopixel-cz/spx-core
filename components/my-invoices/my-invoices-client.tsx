@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Download, Plus, Settings, Stamp } from "lucide-react";
+import { AlarmClock, Download, FileText, Plus, Settings, Stamp, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableShell, TableSummary } from "@/components/ui/table";
+import { FilterBar, FilterChips } from "@/components/filter-bar";
+import { KpiCard, KpiGrid } from "@/components/kpi-card";
 import { EntityCard, EntityCardEmpty, EntityCardList } from "@/components/entity-card";
 import { PageHeader } from "@/components/page-header";
 import { SortableHead } from "@/components/sortable-head";
@@ -68,91 +69,76 @@ export function MyInvoicesClient({
     { key: "issued", dir: "desc" }
   );
 
+  const invoiceWord = (n: number) => (n === 1 ? "faktura" : n >= 2 && n <= 4 ? "faktury" : "faktur");
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Moje fakturace"
+        description={
+          supplierName ? (
+            <>
+              Vystavuje <span className="font-semibold text-foreground">{supplierName}</span> · příští číslo{" "}
+              <span className="font-semibold text-foreground tabular-nums">{nextNumber}</span>
+            </>
+          ) : undefined
+        }
         action={
-          <div className="flex flex-wrap gap-2">
+          <>
             <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/my-invoices/settings" />}>
-              <Settings className="mr-2 h-4 w-4" />
+              <Settings />
               Moje údaje
             </Button>
             <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/my-invoices/export" />}>
-              <Download className="mr-2 h-4 w-4" />
+              <Download />
               Export
             </Button>
             {supplierName && (
-              <Button size="sm" nativeButton={false} render={<Link href="/my-invoices/new" />}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button nativeButton={false} render={<Link href="/my-invoices/new" />}>
+                <Plus />
                 Nová faktura
               </Button>
             )}
-          </div>
+          </>
         }
       />
 
-      {supplierName ? (
-        <p className="-mt-3 text-sm text-muted-foreground">
-          Vystavuje <span className="font-medium text-foreground">{supplierName}</span> · příští číslo{" "}
-          <span className="font-mono">{nextNumber}</span>
-        </p>
-      ) : (
+      {!supplierName && (
         <Card>
-          <CardContent className="flex flex-wrap items-center justify-between gap-4 pt-6">
+          <CardContent className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <p className="font-medium">Nejdřív vyplňte své fakturační údaje</p>
+              <p className="font-semibold">Nejdřív vyplňte své fakturační údaje</p>
               <p className="text-sm text-muted-foreground">
                 Jméno, adresa, IČO a účet se propíšou na každou fakturu. Fakturační údaje SoloPixelu v Nastavení zůstávají beze změny.
               </p>
             </div>
             <Button nativeButton={false} render={<Link href="/my-invoices/settings" />}>
-              <Stamp className="mr-2 h-4 w-4" />
+              <Stamp />
               Vyplnit údaje
             </Button>
           </CardContent>
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Nezaplacené</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums">{formatAmount(stats.openSum)}</p>
-            <p className="text-sm text-muted-foreground">
-              {stats.openCount === 1 ? "1 faktura" : stats.openCount >= 2 && stats.openCount <= 4 ? `${stats.openCount} faktury` : `${stats.openCount} faktur`}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Vystaveno v roce {stats.year}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums">{formatAmount(stats.issuedYearSum)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Zaplaceno v roce {stats.year}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold tabular-nums text-green-600">{formatAmount(stats.paidYearSum)}</p>
-          </CardContent>
-        </Card>
-      </div>
+      <KpiGrid className="xl:grid-cols-3">
+        <KpiCard
+          icon={AlarmClock}
+          label="Nezaplacené"
+          value={formatAmount(stats.openSum)}
+          sub={`${stats.openCount} ${invoiceWord(stats.openCount)}`}
+          className="animate-rise [--delay:40ms]"
+        />
+        <KpiCard icon={FileText} label={`Vystaveno v roce ${stats.year}`} value={formatAmount(stats.issuedYearSum)} className="animate-rise [--delay:80ms]" />
+        <KpiCard icon={Wallet} label={`Zaplaceno v roce ${stats.year}`} value={formatAmount(stats.paidYearSum)} className="animate-rise [--delay:120ms]" />
+      </KpiGrid>
 
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
-        <TabsList>
-          {FILTERS.map((f) => (
-            <TabsTrigger key={f.key} value={f.key}>
-              {f.label} <span className="ml-1 tabular-nums opacity-60">{counts[f.key]}</span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <FilterBar>
+        <FilterChips
+          value={filter}
+          onChange={setFilter}
+          options={FILTERS.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] }))}
+        />
+      </FilterBar>
 
       {/* Mobil: karty */}
       <EntityCardList>
@@ -166,7 +152,7 @@ export function MyInvoicesClient({
               className={inv.status === "overdue" ? "border-l-4 border-l-destructive" : undefined}
               title={inv.customerName}
               badge={<span className="font-semibold tabular-nums">{formatAmount(inv.amount)}</span>}
-              subtitle={<span className="font-mono text-xs">{inv.number ?? "koncept"}</span>}
+              subtitle={<span className="font-semibold tabular-nums">{inv.number ?? "koncept"}</span>}
             >
               <div className="mt-3 flex items-end justify-between gap-3">
                 <div className="space-y-2 text-sm">
@@ -181,34 +167,35 @@ export function MyInvoicesClient({
       </EntityCardList>
 
       {/* Desktop: tabulka */}
-      <div className="hidden rounded-xl border bg-card px-2 md:block">
+      <TableShell>
         <Table>
           <TableHeader>
             <TableRow>
-              <SortableHead sortKey="customer" sort={sort} onSort={toggle}>Odběratel / číslo</SortableHead>
+              <TableHead>Číslo</TableHead>
+              <SortableHead sortKey="customer" sort={sort} onSort={toggle}>Odběratel</SortableHead>
               <SortableHead sortKey="amount" sort={sort} onSort={toggle} className="text-right">Částka</SortableHead>
               <SortableHead sortKey="issued" sort={sort} onSort={toggle}>Vystaveno</SortableHead>
               <SortableHead sortKey="due" sort={sort} onSort={toggle}>Splatnost</SortableHead>
               <SortableHead sortKey="status" sort={sort} onSort={toggle}>Stav</SortableHead>
-              <TableHead className="text-right">Akce</TableHead>
+              <TableHead className="text-right"><span className="sr-only">Akce</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">Žádné faktury</TableCell>
+                <TableCell colSpan={7} className="text-center text-muted-foreground">Žádné faktury</TableCell>
               </TableRow>
             ) : (
               sorted.map((inv) => (
                 <TableRow key={inv.id} href={`/my-invoices/${inv.id}`} className={overdueRowClass(inv.status)}>
                   <TableCell>
-                    <Link href={`/my-invoices/${inv.id}`} className="font-medium hover:underline">
-                      {inv.customerName}
+                    <Link href={`/my-invoices/${inv.id}`} className={inv.number ? "font-bold tabular-nums hover:underline" : "text-muted-foreground hover:underline"}>
+                      {inv.number ?? "koncept"}
                     </Link>
-                    <div className="font-mono text-xs text-muted-foreground">{inv.number ?? "koncept"}</div>
                   </TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{formatAmount(inv.amount)}</TableCell>
-                  <TableCell className="tabular-nums">{formatInvoiceDate(inv.issuedAt)}</TableCell>
+                  <TableCell className="max-w-[260px] truncate font-bold">{inv.customerName}</TableCell>
+                  <TableCell className="text-right font-bold tabular-nums">{formatAmount(inv.amount)}</TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">{formatInvoiceDate(inv.issuedAt)}</TableCell>
                   <TableCell>
                     <InvoiceDueCell dueAt={inv.dueAt} status={inv.status} />
                   </TableCell>
@@ -223,7 +210,9 @@ export function MyInvoicesClient({
             )}
           </TableBody>
         </Table>
-      </div>
+      </TableShell>
+
+      <TableSummary shown={sorted.length} total={invoices.length} />
     </div>
   );
 }

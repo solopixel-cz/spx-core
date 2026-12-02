@@ -5,17 +5,11 @@ import Link from "next/link";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
-import { FilterBar } from "@/components/filter-bar";
+import { FilterBar, FilterChips, FilterSelect } from "@/components/filter-bar";
+import { cn } from "@/lib/utils";
 import {
   MessageSquare,
   ArrowRightLeft,
@@ -58,33 +52,30 @@ const kindIcons: Record<string, React.ReactNode> = {
   system: <Bot className="h-4 w-4" />,
 };
 
-// Deterministic avatar color from uid
-const avatarColors = [
-  "bg-teal-600", "bg-sky-600", "bg-violet-600", "bg-amber-600",
-  "bg-rose-600", "bg-emerald-600", "bg-indigo-600", "bg-orange-600",
-];
+/** Čtverec s ikonou podle druhu: mint = kontakt s člověkem, navy = změna stavu, jinak mint-soft. */
+const kindTone: Record<string, string> = {
+  call: "bg-mint text-navy",
+  email: "bg-mint-soft text-teal",
+  note: "bg-mint-soft text-teal",
+  status_change: "bg-navy text-mint dark:bg-mint dark:text-navy",
+  system: "bg-muted text-muted-foreground",
+};
 
-function getAvatarColor(uid: string): string {
-  let hash = 0;
-  for (let i = 0; i < uid.length; i++) hash = (hash * 31 + uid.charCodeAt(i)) | 0;
-  return avatarColors[Math.abs(hash) % avatarColors.length];
+/** Den pro skupinu na časové ose: „Dnes“, „Včera“, jinak datum. */
+function dayKey(dateStr: string | null): string {
+  return dateStr ? new Date(dateStr).toLocaleDateString("sv-SE") : "";
 }
-
-function getInitials(name: string): string {
-  const parts = name.split(" ").filter(Boolean);
-  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-  return (name[0] ?? "?").toUpperCase();
+function dayLabel(key: string): string {
+  if (!key) return "Bez data";
+  const today = new Date().toLocaleDateString("sv-SE");
+  const y = new Date();
+  y.setDate(y.getDate() - 1);
+  if (key === today) return "Dnes";
+  if (key === y.toLocaleDateString("sv-SE")) return "Včera";
+  return new Date(key + "T12:00:00").toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "numeric", year: "numeric" });
 }
-
-function formatDateTime(dateStr: string | null): string {
-  if (!dateStr) return "—";
-  return new Date(dateStr).toLocaleString("cs-CZ", {
-    day: "numeric",
-    month: "numeric",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+function formatTime(dateStr: string | null): string {
+  return dateStr ? new Date(dateStr).toLocaleTimeString("cs-CZ", { hour: "numeric", minute: "2-digit" }) : "";
 }
 
 export function AktivitaPageClient({
@@ -154,69 +145,46 @@ export function AktivitaPageClient({
     ? Object.entries(entityTypeLabels).filter(([k]) => k !== "invoice")
     : Object.entries(entityTypeLabels);
 
+  // Časová osa po dnech (pořadí ze serveru je od nejnovějšího).
+  const days: Array<{ key: string; items: ActivityRow[] }> = [];
+  for (const a of filtered) {
+    const key = dayKey(a.createdAt);
+    const last = days[days.length - 1];
+    if (last && last.key === key) last.items.push(a);
+    else days.push({ key, items: [a] });
+  }
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader title="Aktivita" />
 
-      {/* Filters */}
+      {/* Filtry: typy jako čipy, uživatel a období vpravo */}
       <FilterBar>
-        <Select
-          items={{
-            all: "Všichni uživatelé",
-            ...Object.fromEntries(users.map((u) => [u.id, u.displayName])),
-          }}
-          value={userFilter}
-          onValueChange={(val) => val && setUserFilter(val)}
-        >
-          <SelectTrigger className="w-44">
-            <SelectValue placeholder="Uživatel" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Všichni uživatelé</SelectItem>
-            {users.map((u) => (
-              <SelectItem key={u.id} value={u.id}>{u.displayName}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          items={{
-            all: "Všechny typy",
-            ...Object.fromEntries(entityTypes),
-          }}
+        <FilterChips
+          label="Typ"
           value={entityFilter}
-          onValueChange={(val) => val && setEntityFilter(val)}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Typ entity" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Všechny typy</SelectItem>
-            {entityTypes.map(([k, v]) => (
-              <SelectItem key={k} value={k}>{v}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Od</span>
-          <Input
-            type="date"
-            value={dateFrom}
-            onChange={(e) => setDateFrom(e.target.value)}
-            className="w-36"
+          onChange={setEntityFilter}
+          options={[{ key: "all", label: "Vše" }, ...entityTypes.map(([key, label]) => ({ key, label }))]}
+        />
+        <div className="flex flex-wrap items-center gap-2 sm:ml-auto">
+          <FilterSelect
+            label="Uživatel"
+            value={userFilter}
+            onChange={setUserFilter}
+            allLabel="Všichni uživatelé"
+            options={users.map((u) => ({ value: u.id, label: u.displayName }))}
           />
-        </div>
-        <div className="flex items-center gap-2">
-          <span className="text-xs text-muted-foreground">Do</span>
-          <Input
-            type="date"
-            value={dateTo}
-            onChange={(e) => setDateTo(e.target.value)}
-            className="w-36"
-          />
+          <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            Od
+            <Input type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} className="h-9 w-36 text-sm md:text-sm" />
+          </label>
+          <label className="flex items-center gap-2 text-[13px] text-muted-foreground">
+            Do
+            <Input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} className="h-9 w-36 text-sm md:text-sm" />
+          </label>
         </div>
       </FilterBar>
 
-      {/* Activity list */}
       {filtered.length === 0 ? (
         <EmptyState
           icon={History}
@@ -224,35 +192,40 @@ export function AktivitaPageClient({
           description="Nenalezeny žádné záznamy pro zvolené filtry."
         />
       ) : (
-        <div className="space-y-1">
-          {filtered.map((a) => (
-            <Link key={a.id} href={a.href}>
-              <div className="flex items-center gap-3 rounded-xl border bg-card p-3 shadow-xs transition-colors hover:bg-muted/50">
-                <div
-                  className={`flex-shrink-0 flex items-center justify-center h-7 w-7 rounded-full text-[10px] font-medium text-white ${getAvatarColor(a.actorUid)}`}
-                >
-                  {getInitials(a.actor)}
-                </div>
-                <div className="flex-shrink-0 text-muted-foreground">
-                  {kindIcons[a.kind] ?? kindIcons.system}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm">
-                    <span className="font-medium">{a.actor}</span>{" "}
-                    <span className="text-muted-foreground">{a.text}</span>
-                  </p>
-                </div>
-                <Badge
-                  variant="outline"
-                  className="hidden flex-shrink-0 text-[10px] sm:inline-flex"
-                >
-                  {entityTypeLabels[a.entityType] ?? a.entityType}
-                </Badge>
-                <span className="flex-shrink-0 text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-                  {formatDateTime(a.createdAt)}
-                </span>
-              </div>
-            </Link>
+        <div className="max-w-[900px] space-y-5">
+          {days.map((day) => (
+            <section key={day.key} className="space-y-2">
+              <h2 className="px-1 font-sans text-xs font-bold text-muted-foreground first-letter:uppercase">{dayLabel(day.key)}</h2>
+              <ul className="rounded-2xl border bg-card px-5">
+                {day.items.map((a) => (
+                  <li key={a.id} className="border-b last:border-b-0">
+                    <Link
+                      href={a.href}
+                      className="-mx-2 flex items-center gap-3.5 rounded-xl px-2 py-3.5 outline-none transition-colors duration-150 hover:bg-hover focus-visible:ring-4 focus-visible:ring-ring/35"
+                    >
+                      <span
+                        className={cn(
+                          "flex size-[38px] shrink-0 items-center justify-center rounded-xl [&_svg]:size-[18px]",
+                          kindTone[a.kind] ?? kindTone.system
+                        )}
+                      >
+                        {kindIcons[a.kind] ?? kindIcons.system}
+                      </span>
+                      <p className="min-w-0 flex-1 text-sm">
+                        <span className="font-bold">{a.actor}</span>{" "}
+                        <span className="text-muted-foreground">{a.text}</span>
+                      </p>
+                      <Badge variant="secondary" className="hidden shrink-0 sm:inline-flex">
+                        {entityTypeLabels[a.entityType] ?? a.entityType}
+                      </Badge>
+                      <span className="w-12 shrink-0 text-right text-[13px] whitespace-nowrap text-muted-foreground tabular-nums" title={a.createdAt ? new Date(a.createdAt).toLocaleString("cs-CZ") : undefined}>
+                        {formatTime(a.createdAt)}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
         </div>
       )}

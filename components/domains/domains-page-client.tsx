@@ -4,11 +4,9 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { ExternalLink, Pencil, Plus } from "lucide-react";
+import { AlarmClock, CalendarClock, ExternalLink, Pencil, Plus, Unlink } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -23,8 +21,11 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableShell,
+  TableSummary,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FilterBar, FilterChips, FilterSearch } from "@/components/filter-bar";
+import { KpiCard, KpiGrid } from "@/components/kpi-card";
 import { EntityCard, EntityCardEmpty, EntityCardList } from "@/components/entity-card";
 import { SortableHead } from "@/components/sortable-head";
 import { useTableSort } from "@/lib/use-table-sort";
@@ -56,7 +57,7 @@ const FILTERS = [
 type FilterKey = (typeof FILTERS)[number]["key"];
 
 function fmtDate(iso: string | null | undefined): string {
-  if (!iso) return "–";
+  if (!iso) return "—";
   return new Date(iso).toLocaleDateString("cs-CZ");
 }
 
@@ -66,9 +67,9 @@ function expiryTone(r: Row): string {
   switch (r.status.level) {
     case "overdue":
     case "urgent":
-      return "font-medium text-red-600 dark:text-red-400";
+      return "font-semibold text-destructive";
     case "soon":
-      return "font-medium text-amber-600 dark:text-amber-400";
+      return "font-semibold text-[var(--st-yellow-fg)]";
     default:
       return "text-muted-foreground";
   }
@@ -96,7 +97,7 @@ function ClientCell({ row, clients }: { row: Row; clients: ClientOption[] }) {
 
   if (row.clientId) {
     return (
-      <Link href={`/clients/${row.clientId}?tab=domeny`} className="relative hover:text-primary hover:underline">
+      <Link href={`/clients/${row.clientId}?tab=domeny`} className="relative font-semibold hover:underline">
         {row.clientName}
       </Link>
     );
@@ -186,55 +187,56 @@ export function DomainsPageClient({
   );
 
   const stats = [
-    { key: "overdue" as const, label: "Po expiraci", tone: "text-destructive" },
-    { key: "soon" as const, label: "Expiruje do 30 dnů", tone: "text-amber-600 dark:text-amber-400" },
-    { key: "unassigned" as const, label: "Bez klienta", tone: "" },
+    { key: "overdue" as const, label: "Po expiraci", icon: AlarmClock, alert: true },
+    { key: "soon" as const, label: "Expiruje do 30 dnů", icon: CalendarClock, alert: false },
+    { key: "unassigned" as const, label: "Bez klienta", icon: Unlink, alert: false },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Domény"
         action={
-          <Button size="sm" nativeButton={false} render={<Link href="/domains/new" />}>
-            <Plus className="mr-2 h-4 w-4" />
+          <Button nativeButton={false} render={<Link href="/domains/new" />}>
+            <Plus />
             Nová doména
           </Button>
         }
       />
 
-      <div className="grid grid-cols-3 gap-3 md:gap-4">
-        {stats.map((s) => (
-          <button key={s.key} type="button" onClick={() => setFilter(s.key)} className="text-left">
-            <Card className={cn("h-full transition-colors hover:border-primary/40", filter === s.key && "border-primary/60")}>
-              <CardHeader className="pb-2">
-                <CardTitle className="text-xs font-medium text-muted-foreground sm:text-sm">{s.label}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p className={cn("text-2xl font-bold tabular-nums", counts[s.key] > 0 && s.tone)}>{counts[s.key]}</p>
-              </CardContent>
-            </Card>
+      {/* KPI: klik nastaví stejný filtr jako čip */}
+      <KpiGrid className="grid-cols-1 sm:grid-cols-3 xl:grid-cols-3">
+        {stats.map((st, i) => (
+          <button
+            key={st.key}
+            type="button"
+            onClick={() => setFilter(st.key)}
+            aria-pressed={filter === st.key}
+            className="rounded-2xl text-left outline-none focus-visible:ring-4 focus-visible:ring-ring/35"
+          >
+            <KpiCard
+              icon={st.icon}
+              label={st.label}
+              value={counts[st.key]}
+              tone={st.alert && counts[st.key] > 0 ? "alert" : "default"}
+              className={cn(
+                "h-full animate-rise transition-colors duration-150 hover:border-foreground/30",
+                filter === st.key && "border-foreground shadow-[inset_0_0_0_1px_var(--foreground)]"
+              )}
+              style={{ "--delay": `${40 * (i + 1)}ms` } as React.CSSProperties}
+            />
           </button>
         ))}
-      </div>
+      </KpiGrid>
 
-      <div className="flex flex-wrap items-center gap-3">
-        <Tabs value={filter} onValueChange={(v) => setFilter(v as FilterKey)} className="max-w-full overflow-x-auto">
-          <TabsList>
-            {FILTERS.map((f) => (
-              <TabsTrigger key={f.key} value={f.key}>
-                {f.label} <span className="ml-1 tabular-nums opacity-60">{counts[f.key]}</span>
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <Input
-          placeholder="Hledat doménu, klienta…"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="min-w-40 flex-1 sm:max-w-xs"
+      <FilterBar>
+        <FilterChips
+          value={filter}
+          onChange={setFilter}
+          options={FILTERS.map((fl) => ({ key: fl.key, label: fl.label, count: counts[fl.key] }))}
         />
-      </div>
+        <FilterSearch value={query} onChange={setQuery} placeholder="Hledat doménu, klienta…" className="sm:ml-auto" />
+      </FilterBar>
 
       {/* Mobil: karty */}
       <EntityCardList>
@@ -263,7 +265,7 @@ export function DomainsPageClient({
       </EntityCardList>
 
       {/* Desktop: tabulka */}
-      <div className="hidden rounded-xl border bg-card px-2 md:block">
+      <TableShell>
         <Table>
           <TableHeader>
             <TableRow>
@@ -271,7 +273,7 @@ export function DomainsPageClient({
               <SortableHead sortKey="client" sort={sort} onSort={toggle}>Klient</SortableHead>
               <SortableHead sortKey="registrar" sort={sort} onSort={toggle}>Registrátor</SortableHead>
               <SortableHead sortKey="renewalAt" sort={sort} onSort={toggle}>Expirace</SortableHead>
-              <TableHead className="w-16" />
+              <TableHead className="w-16"><span className="sr-only">Akce</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -287,7 +289,7 @@ export function DomainsPageClient({
                       href={domainHref(r.name)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 font-medium hover:text-primary hover:underline"
+                      className="inline-flex items-center gap-1.5 font-bold hover:underline"
                     >
                       {r.name}
                       <ExternalLink className="h-3 w-3 text-muted-foreground" />
@@ -296,16 +298,16 @@ export function DomainsPageClient({
                   <TableCell>
                     <ClientCell row={r} clients={clients} />
                   </TableCell>
-                  <TableCell>{r.registrar || "–"}</TableCell>
+                  <TableCell className="text-muted-foreground">{r.registrar || "—"}</TableCell>
                   <TableCell>
                     <Expiry row={r} />
                   </TableCell>
                   <TableCell>
                     <Button
                       variant="ghost"
-                      size="icon"
+                      size="icon-sm"
                       nativeButton={false}
-                      aria-label="Upravit"
+                      aria-label={`Upravit ${r.name}`}
                       render={<Link href={`/domains/${r.id}/edit`} />}
                     >
                       <Pencil className="h-4 w-4" />
@@ -316,7 +318,9 @@ export function DomainsPageClient({
             )}
           </TableBody>
         </Table>
-      </div>
+      </TableShell>
+
+      <TableSummary shown={sorted.length} total={rows.length} />
     </div>
   );
 }

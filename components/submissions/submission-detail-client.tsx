@@ -116,7 +116,7 @@ export function SubmissionDetailClient({ submission: s }: { submission: Submissi
       <Breadcrumbs backHref="/submissions" items={[{ label: "Podklady", href: "/submissions" }, { label: name }]} />
 
       {/* Hero — kdo, stav, kontakty, akce */}
-      <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+      <div className="rounded-2xl border bg-card p-4 md:p-6">
         <div className="flex items-start gap-3 md:gap-4">
           {s.profileImageUrl ? (
             <a href={s.profileImageUrl} target="_blank" rel="noopener noreferrer" className="shrink-0" title="Otevřít fotku v plné velikosti">
@@ -365,7 +365,7 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("rounded-2xl border bg-card p-4 shadow-xs md:p-5", className)}>
+    <section className={cn("rounded-2xl border bg-card p-4 md:p-5", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-semibold">
           {title}

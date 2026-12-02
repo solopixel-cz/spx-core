@@ -173,3 +173,11 @@ export const promoCodeStatus: Record<string, StatusConfig> = {
   expired: { label: "Vypršel", color: "red" },
   exhausted: { label: "Vyčerpaný", color: "yellow" },
 };
+
+// Náklady: platba služby v měsíci (Obnovení = doména k obnovení v měsíci)
+export const costEntryStatus: Record<string, StatusConfig> = {
+  paid: { label: "Zaplaceno", color: "green" },
+  planned: { label: "Dle plánu", color: "gray" },
+  missing: { label: "Nezadáno", color: "yellow" },
+  renewal: { label: "Obnovení", color: "gray" },
+};

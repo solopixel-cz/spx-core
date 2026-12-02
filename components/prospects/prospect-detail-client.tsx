@@ -549,7 +549,7 @@ export function ProspectDetailClient({
           <div className="grid gap-6 lg:grid-cols-3">
             {/* Levý sloupec — údaje + akce */}
             <div className="space-y-6 lg:col-span-1">
-              <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+              <div className="rounded-2xl border bg-card p-4 md:p-6">
                 <dl className="space-y-2 text-sm">
                   {prospect.email && (
                     <div className="flex justify-between gap-4">
@@ -666,7 +666,7 @@ export function ProspectDetailClient({
               )}
 
               {!isTerminal && canAct && (
-                <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+                <div className="space-y-3 rounded-2xl border bg-card p-4 md:p-6">
                   <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                     Akce
                   </p>
@@ -838,7 +838,7 @@ export function ProspectDetailClient({
             </div>
 
             {/* Pravý sloupec — aktivita */}
-            <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:col-span-2">
+            <div className="rounded-2xl border bg-card p-4 md:p-6 lg:col-span-2">
               <ActivityTab
                 entityType="prospect"
                 entityId={prospect.id}
@@ -853,7 +853,7 @@ export function ProspectDetailClient({
         <TabsContent value="outreach" className="mt-5 md:mt-6">
           <div className="grid gap-6 lg:grid-cols-5">
             {/* Nastavení odesílaného e-mailu */}
-            <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:col-span-2">
+            <div className="space-y-4 rounded-2xl border bg-card p-4 md:p-6 lg:col-span-2">
               <div className="space-y-2">
                 <Label>Šablona e-mailu</Label>
                 <Select
@@ -1166,7 +1166,7 @@ export function ProspectDetailClient({
             </div>
 
             {/* Živý náhled šablony, která se odešle — sticky přes výšku viewportu */}
-            <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:col-span-3 lg:sticky lg:top-[92px] lg:self-start">
+            <div className="space-y-3 rounded-2xl border bg-card p-4 md:p-6 lg:col-span-3 lg:sticky lg:top-[92px] lg:self-start">
               <div className="space-y-1">
                 <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
                   Předmět

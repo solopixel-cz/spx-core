@@ -310,7 +310,7 @@ function CardBody({
   return (
     <article
       className={cn(
-        "cursor-pointer rounded-xl border bg-card p-3 shadow-xs transition-colors select-none hover:border-primary/40",
+        "cursor-pointer rounded-xl border bg-card p-3 transition-colors select-none hover:border-primary/40",
         className
       )}
     >

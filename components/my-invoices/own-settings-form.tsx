@@ -148,7 +148,7 @@ export function OwnSettingsFormView({
           <div className="space-y-2">
             {field("nextSeq", `Pořadí příští faktury v roce ${year}`, { type: "number", min: 1, step: 1 })}
             <p className="text-xs text-muted-foreground">
-              Příští faktura bude <span className="font-mono">{year}-{String(nextSeq).padStart(4, "0")}</span>. Změňte, pokud už
+              Příští faktura bude <span className="font-semibold tabular-nums">{year}-{String(nextSeq).padStart(4, "0")}</span>. Změňte, pokud už
               letos máte faktury vystavené jinde.
             </p>
           </div>

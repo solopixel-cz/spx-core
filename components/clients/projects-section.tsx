@@ -154,7 +154,7 @@ function ProjectRow({
   const canBill = canInvoice && canManage && !p.invoiceId && p.status !== "cancelled";
 
   return (
-    <div className="rounded-xl border bg-card p-3.5 shadow-xs">
+    <div className="rounded-xl border bg-card p-3.5">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">

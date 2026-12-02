@@ -18,14 +18,6 @@ import {
 } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -33,15 +25,18 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableShell,
+  TableSummary,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StatusBadge } from "@/components/status-badge";
+import { clientStatus, statusColorClasses } from "@/lib/status";
 import { Building2, Check, Contact, Plus, TriangleAlert } from "lucide-react";
 import {
   EntityCard,
   EntityCardEmpty,
   EntityCardList,
 } from "@/components/entity-card";
-import { FilterBar } from "@/components/filter-bar";
+import { FilterBar, FilterChips, FilterSearch, FilterSelect } from "@/components/filter-bar";
 import { ArchiveNotice, ArchiveToggle } from "@/components/archive-toggle";
 import {
   BulkArchiveBar,
@@ -119,15 +114,6 @@ const statusLabels: Record<string, string> = {
   churned: "Odešlý",
 };
 
-const statusVariants: Record<
-  string,
-  "default" | "secondary" | "outline" | "destructive"
-> = {
-  onboarding: "outline",
-  active: "default",
-  paused: "secondary",
-  churned: "destructive",
-};
 
 // Řazení sloupce Paušál: platící → interní → bez předplatného; Stav: aktivní první.
 const billingRank: Record<ClientRow["billing"], number> = {
@@ -170,34 +156,28 @@ function HubCell({ hub }: { hub: ClientRow["hub"] }) {
   const features = hub.features.map((f) => HUB_FEATURES[f]).join(", ");
   if (!hub.invited)
     return (
-      <Badge
-        variant="outline"
+      <span
         title={`Zapnuto bez pozvánky: ${features}`}
-        className="gap-1 border-amber-500/40 font-normal text-amber-700 dark:text-amber-300"
+        className={cn(pillClass, statusColorClasses.yellow)}
       >
-        <TriangleAlert className="h-3 w-3" />
+        <TriangleAlert className="size-3" />
         Nepozván
-      </Badge>
+      </span>
     );
   return (
-    <Badge
-      title={features || "Bez zapnutých funkcí"}
-      className="gap-1 border-teal-500/30 bg-teal-500/10 text-teal-700 tabular-nums dark:text-teal-300"
-    >
-      <Check className="h-3 w-3" />
+    <span title={features || "Bez zapnutých funkcí"} className={cn(pillClass, statusColorClasses.mint, "tabular-nums")}>
+      <Check className="size-3" />
       HUB · {hub.features.length}
-    </Badge>
+    </span>
   );
 }
+
+const pillClass = "inline-flex items-center gap-1.5 rounded-md py-[3px] pr-2 pl-[7px] text-[12.5px] leading-[18px] font-bold whitespace-nowrap";
 
 /** Stav klienta jen jako výjimka: „Aktivní“ má skoro každý, proto se neukazuje. */
 function ClientStatusBadge({ status }: { status: string }) {
   if (status === "active") return null;
-  return (
-    <Badge variant={statusVariants[status] ?? "secondary"} className="font-normal">
-      {statusLabels[status] ?? status}
-    </Badge>
-  );
+  return <StatusBadge map={clientStatus} value={status} />;
 }
 
 /** Iniciály klienta (u firmy ikona). */
@@ -211,7 +191,7 @@ function ClientAvatar({ client }: { client: ClientRow }) {
   return (
     <span
       aria-hidden
-      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground"
+      className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-mint-soft text-xs font-bold text-teal"
     >
       {client.kind === "company" ? <Building2 className="h-4 w-4" /> : initials}
     </span>
@@ -229,13 +209,13 @@ function ClientCell({ client: c }: { client: ClientRow }) {
       <ClientAvatar client={c} />
       <span className="flex min-w-0 flex-col">
         <span className="flex flex-wrap items-center gap-2">
-          <Link href={`/clients/${c.id}`} className="font-medium hover:underline">
+          <Link href={`/clients/${c.id}`} className="font-bold hover:underline">
             {c.name}
           </Link>
           <ClientStatusBadge status={c.status} />
         </span>
         {sub.length > 0 && (
-          <span className="truncate text-sm text-muted-foreground">{sub.join(" · ")}</span>
+          <span className="truncate text-[13px] text-muted-foreground">{sub.join(" · ")}</span>
         )}
       </span>
     </span>
@@ -243,10 +223,10 @@ function ClientCell({ client: c }: { client: ClientRow }) {
 }
 
 const cardDot: Record<string, string> = {
-  live: "bg-emerald-500",
-  setup: "border border-amber-500 bg-transparent",
-  maintenance: "bg-amber-500",
-  offline: "bg-muted-foreground/40",
+  live: "bg-[var(--st-green-dot)]",
+  setup: "border-[1.5px] border-[var(--st-yellow-dot)] bg-transparent",
+  maintenance: "bg-[var(--st-yellow-dot)]",
+  offline: "bg-[var(--st-gray-dot)]",
 };
 
 /** Vizitka: stav nasazení (tečka) a hlavní adresa jako odkaz. */
@@ -256,7 +236,7 @@ function CardCell({ client: c }: { client: ClientRow }) {
   const extra = c.services.cards - 1;
   return (
     <span className="flex items-center gap-2" title={instanceStatusLabels[status] ?? status}>
-      <span className={cn("size-2 shrink-0 rounded-full", cardDot[status] ?? cardDot.offline)} />
+      <span className={cn("size-[7px] shrink-0 rounded-[2px]", cardDot[status] ?? cardDot.offline)} />
       {host && status === "live" ? (
         <a
           href={`https://${host}`}
@@ -293,7 +273,7 @@ function ServicesCell({ services: s }: { services: ClientRow["services"] }) {
     <span>
       {parts.join(" · ")}
       {s.openProjects > 0 && (
-        <span className="text-amber-600 dark:text-amber-400"> ({s.openProjects} rozprac.)</span>
+        <span className="text-[var(--st-yellow-fg)]"> ({s.openProjects} rozprac.)</span>
       )}
     </span>
   );
@@ -565,81 +545,52 @@ export function ClientsPageClient({
   const visibleIds = useMemo(() => rows.map((r) => r.original.id), [rows]);
   const selection = useRowSelection(visibleIds, archived ? "clients:archive" : "clients");
 
+  const statusValue = (columnFilters.find((f) => f.id === "status")?.value as string) ?? "all";
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={archived ? "Archiv klientů" : "Klienti"}
         action={
-          <div className="flex items-center gap-2">
+          <>
             {canArchive && <ArchiveToggle archived={archived} />}
             {!archived && (
-              <Button size="sm" nativeButton={false} render={<Link href="/clients/new" />}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button nativeButton={false} render={<Link href="/clients/new" />}>
+                <Plus />
                 Nový klient
               </Button>
             )}
-          </div>
+          </>
         }
       />
 
       {archived && <ArchiveNotice count={clients.length} />}
 
-      {!archived && (
-        <Tabs value={segment} onValueChange={(v) => setSegment(v as Segment)}>
-          <TabsList>
-            {SEGMENTS.map((s) => (
-              <TabsTrigger key={s} value={s}>
-                {segmentLabels[s]} ({segmentCounts[s]})
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-      )}
-
       <FilterBar>
-        <Input
-          placeholder="Hledat..."
-          value={globalFilter}
-          onChange={(e) => setGlobalFilter(e.target.value)}
-          className="min-w-40 flex-1 sm:max-w-sm"
+        {!archived && (
+          <FilterChips
+            value={segment}
+            onChange={setSegment}
+            options={SEGMENTS.map((sg) => ({ key: sg, label: segmentLabels[sg], count: segmentCounts[sg] }))}
+          />
+        )}
+        <FilterSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Hledat jméno, firmu, e-mail…" />
+        <FilterSelect
+          label="Stav"
+          value={statusValue}
+          onChange={(val) => setColumnFilters(val === "all" ? [] : [{ id: "status", value: val }])}
+          options={Object.entries(statusLabels).map(([value, label]) => ({ value, label }))}
         />
-        <Select
-          items={{ all: "Všechny stavy", ...statusLabels }}
-          value={
-            (columnFilters.find((f) => f.id === "status")?.value as string) ??
-            "all"
-          }
-          onValueChange={(val) =>
-            setColumnFilters(
-              val === "all" ? [] : [{ id: "status", value: val }],
-            )
-          }
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Stav" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Všechny stavy</SelectItem>
-            <SelectItem value="onboarding">Onboarding</SelectItem>
-            <SelectItem value="active">Aktivní</SelectItem>
-            <SelectItem value="paused">Pozastavený</SelectItem>
-            <SelectItem value="churned">Odešlý</SelectItem>
-          </SelectContent>
-        </Select>
-        <Select
-          items={{ all: "Osoby i firmy", person: "Osoby", company: "Firmy" }}
+        <FilterSelect
+          label="Typ"
           value={kindFilter}
-          onValueChange={(val) => val && setKindFilter(val as typeof kindFilter)}
-        >
-          <SelectTrigger className="w-36">
-            <SelectValue placeholder="Typ" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Osoby i firmy</SelectItem>
-            <SelectItem value="person">Osoby</SelectItem>
-            <SelectItem value="company">Firmy</SelectItem>
-          </SelectContent>
-        </Select>
+          onChange={(val) => setKindFilter(val as typeof kindFilter)}
+          allLabel="Osoby i firmy"
+          options={[
+            { value: "person", label: "Osoby" },
+            { value: "company", label: "Firmy" },
+          ]}
+        />
       </FilterBar>
 
       {/* Mobil: karty */}
@@ -698,7 +649,7 @@ export function ClientsPageClient({
       </EntityCardList>
 
       {/* Desktop: tabulka */}
-      <div className="hidden rounded-xl border bg-card px-2 md:block">
+      <TableShell>
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -747,7 +698,7 @@ export function ClientsPageClient({
                   }
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id} className="py-3">
+                    <TableCell key={cell.id}>
                       {flexRender(
                         cell.column.columnDef.cell,
                         cell.getContext(),
@@ -759,7 +710,9 @@ export function ClientsPageClient({
             )}
           </TableBody>
         </Table>
-      </div>
+      </TableShell>
+
+      <TableSummary shown={rows.length} total={segmentData.length} />
 
       {canArchive && (
         <BulkArchiveBar

@@ -4,7 +4,6 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Check, Download, ExternalLink, Loader2, MoreHorizontal, Send, X } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,7 +13,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { StatusBadge } from "@/components/status-badge";
-import { invoiceEmailStatus } from "@/lib/status";
+import { invoiceEmailStatus, invoiceStatus } from "@/lib/status";
 import { cn } from "@/lib/utils";
 
 export const invoiceStatusLabels: Record<string, string> = {
@@ -25,13 +24,6 @@ export const invoiceStatusLabels: Record<string, string> = {
   cancelled: "Stornováno",
 };
 
-const statusVariants: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
-  draft: "outline",
-  sent: "secondary",
-  paid: "default",
-  overdue: "destructive",
-  cancelled: "secondary",
-};
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -57,9 +49,9 @@ export function InvoiceStatusCell({ status, emailStatus }: { status: string; ema
   const email = emailStatus ?? (isOpenInvoice(status) ? "not_sent" : null);
   return (
     <div className="flex flex-col items-start gap-1">
-      <Badge variant={statusVariants[status] ?? "secondary"}>{invoiceStatusLabels[status] ?? status}</Badge>
+      <StatusBadge map={invoiceStatus} value={status} />
       {email && (
-        <StatusBadge map={invoiceEmailStatus} value={email} className="px-1.5 py-0 text-[11px] font-normal" />
+        <StatusBadge map={invoiceEmailStatus} value={email} className="py-0 text-[11px] font-semibold" />
       )}
     </div>
   );

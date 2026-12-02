@@ -196,7 +196,7 @@ export function TicketDetailClient({
         </div>
       )}
 
-      <div className={cn("overflow-hidden", !inModal && "rounded-2xl border bg-card shadow-xs")}>
+      <div className={cn("overflow-hidden", !inModal && "rounded-2xl border bg-card")}>
         {/* Hlavička: štítky, akce, název */}
         <header className="border-b p-4 md:px-6 md:py-5">
           <div className="flex items-center gap-2">

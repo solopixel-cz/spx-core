@@ -29,3 +29,36 @@ Poznámky k fázi 2 a dál:
 Ověřeno: `tsc` a lint čisté (jen známá varování `watch()`), `next build` prochází, v prohlížeči dashboard, Oslovení a detail oslovení ve světlém i tmavém režimu (1440 px).
 
 Pozor: Tailwind (Turbopack) neumí v arbitrární třídě obrázek SVG s uvozovkami, dekorace panelu je proto obyčejná třída `.sidebar-grid` v `globals.css`. Tailwind navíc skenoval i `spec/` (předlohy a poznámky), proto `@source not "../spec"` v `globals.css`.
+
+## Fáze 2: seznamy (2. 12. 2026, schváleno)
+
+Fáze 1 commitnutá lokálně jako `2a8e1fa` (bez pushe).
+
+Hotovo:
+- **Společné prvky:**
+  - `filter-bar.tsx`: `FilterChips` (čipy pohledů s počty, aktivní navy s mint počtem), `FilterSearch` (260 px s lupou), `FilterSelect` (bez filtru „Stav“, s filtrem „Stav: Reaguje“ a navy okraj).
+  - `ui/table.tsx`: hlavička `#FAFBFB` 12 / 700, řádek 52 px, najetí `--hover`, vybraný mint-soft, čísla tabulární. Nové `TableShell` (karta 20) a `TableSummary` („Zobrazeno X z Y“).
+  - `name-cell.tsx`: avatar s iniciálami (zaoblení 10) + jméno tučně + firma šedě.
+  - `kpi-card.tsx`: KPI karta (`alert` = světle červená, `mint` = chce akci) a `KpiGrid`.
+  - `bulk-archive-bar.tsx`: navy lišta dole uprostřed („N vybraných“, akce stránky, Archivovat, zavřít), volitelné `actions`.
+  - `lib/format.ts`: `formatDueDay` („po termínu“, „dnes 10:00“, „zítra“, „pá“, datum).
+  - Bez stínů pod kartami (`shadow-xs` pryč z obalů).
+- **Oslovení:** čipy Volní / Moji / Všichni s počty, hledání, výběry s hodnotou. Firma pod jménem, signály (demo, e-mail, voláno) jako ikony vedle stavu, follow-up relativně. Kategorie a Poslední kontakt jen od 1440 px, na 1280 px tabulka nepřetéká (ověřeno: 966 px obsahu na 966 px místa). Akce řádku v `⋯`, Zabrat zůstalo jako tlačítko.
+  - Hromadné akce: **Změnit stav** (Nemá zájem, Nedostupný) a **Přiřadit** (Mně = zabrat volné, Uvolnit). Obojí volá existující akce kontaktu (stejné jako detail, včetně zápisu do aktivity), nic nového v API. Přiřadit někomu jinému CRM neumí, proto chybí.
+- **Klienti:** čipy přehledů s počty, hledání, výběry Stav a Typ, avatar podle README, stav a HUB v paletě stavů.
+- **Fakturace:** KPI (po splatnosti zvýrazněné), čipy stavů, hledání čísla a klienta, tabulka Číslo / Klient / Částka / Vystaveno / Splatnost / Stav. Stav faktury přes `StatusBadge` + `invoiceStatus` (místo vlastní pilulky), čísla faktur bez monospace (i na detailu a v záložce klienta).
+- **Moje fakturace:** stejně jako Fakturace, věta „Vystavuje … · příští číslo …“ je teď popis v hlavičce.
+- **Domény:** KPI (klik = filtr), čipy, hledání, tabulka.
+- **Podklady, Zpětná vazba z webu:** čipy místo záložek a karet s filtry, tabulka v kartě, souhrn.
+- **E-mail marketing:** KPI karty, statistiky kampaní, tabulky v kartách (záložky Přehled / Kampaně / Šablony / Seznamy zůstaly, jsou to sekce, ne filtr).
+- **Aktivita:** časová osa po dnech (Dnes, Včera, datum) v kartách, čtverec s ikonou podle druhu (mint hovor, navy změna stavu), čipy typů, výběr uživatele, Od / Do.
+- **Náklady:** KPI karty, stavy plateb přes `StatusBadge` (`costEntryStatus` v `lib/status.ts`), upozornění v paletě.
+
+Vynecháno (předloha ukazuje, CRM to nemá):
+- Fakturace: „Další dávka předplatných“ (KPI) a výběr měsíce („Prosinec 2026“).
+- Oslovení: přepínač seznam / nástěnka (nástěnka oslovení neexistuje).
+- Aktivita: Export CSV a „Posledních 7 dní“ (zůstalo Od / Do).
+- Náklady: prstencový graf. Rozpad podle kategorie zůstal jako pruhy, graf jde doplnit z existujících dat, pokud ho chceš.
+- Nápověda zkratek pod tabulkou: až s klávesovými zkratkami ve fázi 4.
+
+Ověřeno: `tsc` a lint čisté (jen známá varování), `next build` prochází. V prohlížeči Oslovení, Klienti, Fakturace a Domény ve světlém i tmavém režimu na 1440 a 1280 px. Okno prohlížeče se pod 1440 px nezmenší, 1280 px je proto ověřené v rámečku (iframe) širokém 1280 px.

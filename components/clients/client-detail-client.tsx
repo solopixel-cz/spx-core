@@ -243,7 +243,7 @@ function StatTile({
     <button
       type="button"
       onClick={onClick}
-      className="min-w-0 rounded-2xl border bg-card p-4 text-left shadow-xs transition-all hover:border-primary/40 active:scale-[0.98]"
+      className="min-w-0 rounded-2xl border bg-card p-4 text-left transition-all hover:border-primary/40 active:scale-[0.98]"
     >
       <p className="text-xs text-muted-foreground">{label}</p>
       <p
@@ -412,7 +412,7 @@ export function ClientDetailClient({
       )}
 
       {/* Hero — vše důležité na první pohled */}
-      <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+      <div className="rounded-2xl border bg-card p-4 md:p-6">
         <div className="flex items-center gap-3 md:gap-4">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 font-heading text-lg font-bold text-primary md:size-14 md:text-xl">
             {isCompany ? <Building2 className="h-6 w-6" /> : getInitials(client.name)}
@@ -698,7 +698,7 @@ export function ClientDetailClient({
 
         <TabsContent value="prehled" className="mt-5 space-y-4 md:mt-6">
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border bg-card p-4 shadow-xs">
+            <div className="rounded-2xl border bg-card p-4">
               <h3 className="font-semibold">Kontakty</h3>
               <dl className="mt-2 space-y-1 text-sm">
                 <div className="flex justify-between">
@@ -759,7 +759,7 @@ export function ClientDetailClient({
               />
             )}
             {!isSales && salesUsers.length > 0 && (
-              <div className="rounded-2xl border bg-card p-4 shadow-xs">
+              <div className="rounded-2xl border bg-card p-4">
                 <h3 className="font-semibold">Obchodní vlastník</h3>
                 <p className="mt-1 text-xs text-muted-foreground">Obchodník, který má klienta na starosti.</p>
                 <Select
@@ -805,7 +805,7 @@ export function ClientDetailClient({
             )}
           </div>
           {client.notes && (
-            <div className="rounded-2xl border bg-card p-4 shadow-xs md:col-span-2">
+            <div className="rounded-2xl border bg-card p-4 md:col-span-2">
               <h3 className="font-semibold">Poznámky</h3>
               <p className="mt-2 text-sm whitespace-pre-wrap">{client.notes}</p>
             </div>
@@ -866,7 +866,7 @@ export function ClientDetailClient({
                 <Link
                   key={t.id}
                   href={`/backlog/${t.id}?from=client`}
-                  className="block rounded-xl border bg-card p-3.5 shadow-xs transition-colors hover:border-primary/40"
+                  className="block rounded-xl border bg-card p-3.5 transition-colors hover:border-primary/40"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className="min-w-0 truncate text-sm font-medium">

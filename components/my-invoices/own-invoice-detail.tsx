@@ -49,7 +49,7 @@ function InvoiceNumber({ id, number }: { id: string; number: string }) {
   if (!editing) {
     return (
       <div className="flex items-center gap-1">
-        <h1 className="font-mono text-xl font-bold">{number}</h1>
+        <h1 className="font-heading text-2xl font-extrabold tracking-[-0.5px] tabular-nums">{number}</h1>
         <Button
           variant="ghost"
           size="icon"
@@ -78,7 +78,7 @@ function InvoiceNumber({ id, number }: { id: string; number: string }) {
       <Input
         autoFocus
         aria-label="Číslo faktury"
-        className="h-9 w-40 font-mono"
+        className="h-9 w-40 tabular-nums"
         value={value}
         onChange={(e) => setValue(e.target.value)}
         onKeyDown={(e) => e.key === "Escape" && setEditing(false)}
@@ -109,7 +109,7 @@ export function OwnInvoiceDetail({ invoice }: { invoice: OwnInvoiceJson }) {
             {invoice.number ? (
               <InvoiceNumber key={invoice.number} id={invoice.id} number={invoice.number} />
             ) : (
-              <h1 className="font-mono text-xl font-bold">{title}</h1>
+              <h1 className="font-heading text-2xl font-extrabold tracking-[-0.5px] tabular-nums">{title}</h1>
             )}
             <StatusBadge map={invoiceStatus} value={invoice.displayStatus} />
           </div>

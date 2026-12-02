@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AlertTriangle, CalendarClock, Pencil, Plus } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -24,7 +23,6 @@ import {
 } from "@/components/ui/table";
 import { EntityCard, EntityCardEmpty, EntityCardList } from "@/components/entity-card";
 import { formatCurrency } from "@/lib/format";
-import { cn } from "@/lib/utils";
 import {
   BILLING_LABELS,
   CATEGORY_LABELS,
@@ -39,18 +37,15 @@ import {
   type CostDomain,
   type CostPayment,
   type CostService,
-  type EntryStatus,
   type MonthEntry,
   type Rates,
 } from "@/lib/costs";
 import { CostsChart, type CostsChartRow } from "./costs-chart";
 import { PageHeader } from "@/components/page-header";
+import { KpiCard, KpiGrid } from "@/components/kpi-card";
+import { StatusBadge } from "@/components/status-badge";
+import { costEntryStatus } from "@/lib/status";
 
-const STATUS: Record<EntryStatus, { label: string; className: string }> = {
-  paid: { label: "Zaplaceno", className: "border-emerald-300 text-emerald-700 dark:border-emerald-800 dark:text-emerald-400" },
-  planned: { label: "Dle plánu", className: "text-muted-foreground" },
-  missing: { label: "Nezadáno", className: "border-amber-400 text-amber-700 dark:border-amber-700 dark:text-amber-400" },
-};
 
 const fmtDate = (iso: string) => new Date(iso).toLocaleDateString("cs-CZ");
 
@@ -166,12 +161,12 @@ export function CostsPageClient({
       label: "Zbývá z předplatného",
       value: formatCurrency(margin),
       sub: `příjmy ${formatCurrency(mrr)} měsíčně (dnes)`,
-      tone: margin < 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400",
+      tone: margin < 0 ? "text-destructive" : "text-teal",
     },
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Náklady"
         action={
@@ -199,7 +194,7 @@ export function CostsPageClient({
               </Button>
             )}
             <Button size="sm" nativeButton={false} render={<Link href="/costs/services/new" />}>
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus />
               Nová služba
             </Button>
           </div>
@@ -207,21 +202,21 @@ export function CostsPageClient({
       />
 
       {ratesApprox && (
-        <p className="flex items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300">
+        <p className="flex items-center gap-2 rounded-2xl bg-[var(--st-yellow-bg)] px-4 py-2.5 text-sm font-medium text-[var(--st-yellow-fg)]">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           Kurz ČNB se nepodařilo načíst, plán v cizí měně je orientační.
         </p>
       )}
 
       {(upcoming.length > 0 || upcomingDomainList.length > 0) && (
-        <div className="space-y-1.5 rounded-xl border px-3 py-2.5">
+        <div className="space-y-1.5 rounded-2xl border bg-card px-5 py-3.5">
           {upcomingDomainList.map((d) => (
             <Link
               key={d.id}
               href={`/domains/${d.id}/edit`}
-              className="flex items-center gap-2 text-sm hover:text-primary"
+              className="flex items-center gap-2 text-sm hover:underline"
             >
-              <CalendarClock className="h-4 w-4 shrink-0 text-amber-500" />
+              <CalendarClock className="h-4 w-4 shrink-0 text-[var(--st-yellow-dot)]" />
               <span className="min-w-0 flex-1 truncate">
                 Obnovení domény {d.name}
                 {d.clientName && <span className="text-muted-foreground"> ({d.clientName})</span>}:{" "}
@@ -234,9 +229,9 @@ export function CostsPageClient({
             <Link
               key={s.id}
               href={`/costs/services/${s.id}/edit`}
-              className="flex items-center gap-2 text-sm hover:text-primary"
+              className="flex items-center gap-2 text-sm hover:underline"
             >
-              <CalendarClock className="h-4 w-4 shrink-0 text-amber-500" />
+              <CalendarClock className="h-4 w-4 shrink-0 text-[var(--st-yellow-dot)]" />
               <span className="min-w-0 flex-1 truncate">
                 Roční platba {s.name}: {formatOriginal(s.amount, s.currency)}
               </span>
@@ -246,26 +241,23 @@ export function CostsPageClient({
         </div>
       )}
 
-      <div className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
-        {stats.map((s) => (
-          <Card key={s.label}>
-            <CardHeader className="pb-2">
-              <CardTitle className="text-xs font-medium text-muted-foreground first-letter:uppercase sm:text-sm">
-                {s.label}
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className={cn("text-xl font-bold tabular-nums sm:text-2xl", s.tone)}>{s.value}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{s.sub}</p>
-            </CardContent>
-          </Card>
+      <KpiGrid className="grid-cols-2">
+        {stats.map((st, i) => (
+          <KpiCard
+            key={st.label}
+            label={<span className="first-letter:uppercase">{st.label}</span>}
+            value={<span className={st.tone}>{st.value}</span>}
+            sub={st.sub}
+            className="animate-rise"
+            style={{ "--delay": `${40 * (i + 1)}ms` } as React.CSSProperties}
+          />
         ))}
-      </div>
+      </KpiGrid>
 
       <div className="grid gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium">Posledních 12 měsíců</CardTitle>
+            <CardTitle>Posledních 12 měsíců</CardTitle>
           </CardHeader>
           <CardContent>
             {chartCategories.length > 0 ? (
@@ -282,7 +274,7 @@ export function CostsPageClient({
         </Card>
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium first-letter:uppercase">Podle kategorie · {selectedName}</CardTitle>
+            <CardTitle className="first-letter:uppercase">Podle kategorie · {selectedName}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {byCategory.length === 0 && <p className="text-sm text-muted-foreground">Za tento měsíc nic</p>}
@@ -314,7 +306,7 @@ export function CostsPageClient({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold first-letter:uppercase">Platby · {selectedName}</h2>
+            <h2 className="text-lg tracking-[-0.3px] first-letter:uppercase">Platby · {selectedName}</h2>
             <p className="text-sm text-muted-foreground">
               Celkem {formatCurrency(selected.total)}
               {missingCount > 0 && ` · ${missingCount} ${missingCount === 1 ? "služba čeká" : "služby čekají"} na zápis`}
@@ -332,7 +324,7 @@ export function CostsPageClient({
                   key={e.service.id}
                   title={e.service.name}
                   subtitle={CATEGORY_LABELS[e.service.category]}
-                  badge={<Badge variant="outline" className={STATUS[e.status].className}>{STATUS[e.status].label}</Badge>}
+                  badge={<StatusBadge map={costEntryStatus} value={e.status} />}
                 >
                   <div className="mt-2 flex items-center justify-between gap-3 text-sm">
                     <EntryAmount entry={e} />
@@ -346,7 +338,7 @@ export function CostsPageClient({
                   href={`/domains/${d.id}/edit`}
                   title={d.name}
                   subtitle={`Doména · ${d.clientName ?? "bez klienta"}`}
-                  badge={<Badge variant="outline" className={STATUS.planned.className}>Obnovení</Badge>}
+                  badge={<StatusBadge map={costEntryStatus} value="renewal" />}
                 >
                   <p className="mt-2 text-sm tabular-nums">{formatCurrency(d.price)}</p>
                 </EntityCard>
@@ -355,7 +347,7 @@ export function CostsPageClient({
           )}
         </EntityCardList>
 
-        <div className="hidden rounded-xl border bg-card px-2 md:block">
+        <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
           <Table>
             <TableHeader>
               <TableRow>
@@ -383,7 +375,7 @@ export function CostsPageClient({
                     <EntryAmount entry={e} />
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={STATUS[e.status].className}>{STATUS[e.status].label}</Badge>
+                    <StatusBadge map={costEntryStatus} value={e.status} />
                   </TableCell>
                   <TableCell className="text-right">
                     <EntryAction entry={e} month={selected.month} />
@@ -399,7 +391,7 @@ export function CostsPageClient({
                   <TableCell>{CATEGORY_LABELS.domains}</TableCell>
                   <TableCell className="tabular-nums">{formatCurrency(d.price)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={STATUS.planned.className}>Obnovení</Badge>
+                    <StatusBadge map={costEntryStatus} value="renewal" />
                   </TableCell>
                   <TableCell />
                 </TableRow>
@@ -413,7 +405,7 @@ export function CostsPageClient({
       <section className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-lg font-semibold">Služby</h2>
+            <h2 className="text-lg tracking-[-0.3px]">Služby</h2>
             <p className="text-sm text-muted-foreground first-letter:uppercase">
               {selectedName}: {activeServices.length} {activeServices.length === 1 ? "aktivní" : "aktivních"}
             </p>
@@ -449,7 +441,7 @@ export function CostsPageClient({
           )}
         </EntityCardList>
 
-        <div className="hidden rounded-xl border bg-card px-2 md:block">
+        <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
           <Table>
             <TableHeader>
               <TableRow>

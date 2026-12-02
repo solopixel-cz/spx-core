@@ -81,7 +81,7 @@ export function MojeVizitkyClient({ clients }: { clients: ClientRow[] }) {
         </EntityCardList>
 
         {/* Desktop: tabulka */}
-        <div className="hidden rounded-xl border bg-card px-2 md:block">
+        <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
           <Table>
             <TableHeader>
               <TableRow>

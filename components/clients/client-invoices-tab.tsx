@@ -111,7 +111,7 @@ export function ClientInvoicesTab({
   return (
     <div className="space-y-3">
       {actions}
-      <div className="hidden overflow-x-auto rounded-xl border bg-card px-2 md:block">
+      <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>
@@ -126,7 +126,7 @@ export function ClientInvoicesTab({
           <TableBody>
             {sorted.map((inv) => (
               <TableRow key={inv.id} href={`/invoices/${inv.id}`} className={overdueRowClass(inv.status)}>
-                <TableCell className="font-mono">{inv.number}</TableCell>
+                <TableCell className="font-semibold tabular-nums">{inv.number}</TableCell>
                 <TableCell className="text-right font-semibold tabular-nums">{formatAmount(inv.amount)}</TableCell>
                 <TableCell className="tabular-nums">{formatInvoiceDate(inv.issuedAt)}</TableCell>
                 <TableCell>
@@ -150,7 +150,7 @@ export function ClientInvoicesTab({
             key={inv.id}
             href={`/invoices/${inv.id}`}
             className={inv.status === "overdue" ? "border-l-4 border-l-destructive" : undefined}
-            title={<span className="font-mono">{inv.number}</span>}
+            title={<span className="font-semibold tabular-nums">{inv.number}</span>}
             badge={<span className="font-semibold tabular-nums">{formatAmount(inv.amount)}</span>}
             subtitle={`Vystaveno ${formatInvoiceDate(inv.issuedAt)}`}
           >

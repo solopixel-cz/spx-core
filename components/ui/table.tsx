@@ -21,7 +21,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
     >
       <table
         data-slot="table"
-        className={cn("w-full caption-bottom text-[0.9375rem]", className)}
+        className={cn("w-full caption-bottom text-sm tabular-nums", className)}
         {...props}
       />
     </div>
@@ -32,7 +32,7 @@ function TableHeader({ className, ...props }: React.ComponentProps<"thead">) {
   return (
     <thead
       data-slot="table-header"
-      className={cn("[&_tr]:border-b", className)}
+      className={cn("bg-table-head [&_tr]:border-b [&_tr]:hover:bg-transparent", className)}
       {...props}
     />
   )
@@ -89,7 +89,7 @@ function TableRow({
     <tr
       data-slot="table-row"
       className={cn(
-        "border-b transition-colors hover:bg-muted/50 has-aria-expanded:bg-muted/50 data-[state=selected]:bg-muted",
+        "border-b border-[color-mix(in_oklab,var(--border)_65%,transparent)] transition-colors duration-150 hover:bg-hover has-aria-expanded:bg-hover data-[state=selected]:bg-mint-soft",
         clickable && "cursor-pointer",
         className
       )}
@@ -107,7 +107,7 @@ function TableHead({ className, ...props }: React.ComponentProps<"th">) {
     <th
       data-slot="table-head"
       className={cn(
-        "h-12 px-3 text-left align-middle text-[0.8125rem] font-medium whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
+        "h-10 px-3 text-left align-middle text-xs font-bold first:pl-5 last:pr-5 whitespace-nowrap text-muted-foreground [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}
@@ -120,7 +120,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"td">) {
     <td
       data-slot="table-cell"
       className={cn(
-        "px-3 py-3 align-middle whitespace-nowrap [&:has([role=checkbox])]:pr-0",
+        "h-[52px] px-3 py-2 align-middle whitespace-nowrap first:pl-5 last:pr-5 [&:has([role=checkbox])]:pr-0",
         className
       )}
       {...props}
@@ -141,8 +141,44 @@ function TableCaption({
   )
 }
 
+/**
+ * Obal tabulky na desktopu: karta se zaoblením 20 (README, Tabulka).
+ * Na mobilu se místo tabulky ukazují karty (`EntityCardList`), proto `hidden md:block`.
+ */
+function TableShell({ className, ...props }: React.ComponentProps<"div">) {
+  return (
+    <div
+      data-slot="table-shell"
+      className={cn("hidden overflow-hidden rounded-2xl border bg-card md:block", className)}
+      {...props}
+    />
+  )
+}
+
+/** Pod tabulkou: „Zobrazeno X z Y“ vlevo, vpravo volitelná nápověda. */
+function TableSummary({
+  shown,
+  total,
+  children,
+  className,
+}: {
+  shown: number
+  total: number
+  children?: React.ReactNode
+  className?: string
+}) {
+  return (
+    <div className={cn("flex flex-wrap items-center justify-between gap-2 px-1 text-[13px] text-muted-foreground tabular-nums", className)}>
+      <span>Zobrazeno {shown} z {total}</span>
+      {children}
+    </div>
+  )
+}
+
 export {
   Table,
+  TableShell,
+  TableSummary,
   TableHeader,
   TableBody,
   TableFooter,

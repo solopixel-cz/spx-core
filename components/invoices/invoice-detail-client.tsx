@@ -143,7 +143,7 @@ export function InvoiceDetailClient({
         <div className="flex items-center gap-3">
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-mono text-xl font-bold">{invoice.number}</h1>
+              <h1 className="font-heading text-2xl font-extrabold tracking-[-0.5px] tabular-nums">{invoice.number}</h1>
               <StatusBadge map={invoiceStatus} value={invoice.status} />
               {(emails[0]?.status || isOpenInvoice(invoice.status)) && (
                 <StatusBadge map={invoiceEmailStatus} value={emails[0]?.status ?? "not_sent"} />
