@@ -242,7 +242,7 @@ export function NewCampaignClient({
         </div>
 
         {/* Náhled */}
-        <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:sticky lg:top-6 lg:self-start">
+        <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:sticky lg:top-[92px] lg:self-start">
           <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
             Náhled šablony
           </p>

@@ -3,57 +3,132 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { PixelLogo } from "@/components/pixel-logo";
 import { AppVersion } from "@/components/app-version";
+import { UserMenu, type MenuUser } from "@/components/user-menu";
 import { navGroups, navItemVisible, type NavFeature, type NavItem, type UserRole } from "@/lib/nav";
+import type { NavCounts } from "@/lib/nav-counts";
 
-function NavLink({
-  item,
-  pathname,
-}: {
-  item: NavItem;
-  pathname: string;
-}) {
-  const isActive =
-    item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+/** Logo SoloPixel: mřížka 3 × 3 bez středu, mint pixel vpravo nahoře vyskočený (při najetí víc). */
+export function BrandMark({ className }: { className?: string }) {
+  return (
+    <svg viewBox="-1 -2.5 33 33" aria-hidden="true" className={className}>
+      <g className="fill-navy dark:fill-white">
+        <rect x="0" y="0" width="10" height="10" rx="2" />
+        <rect x="10" y="0" width="10" height="10" rx="2" />
+        <rect x="0" y="10" width="10" height="10" rx="2" />
+        <rect x="20" y="10" width="10" height="10" rx="2" />
+        <rect x="0" y="20" width="10" height="10" rx="2" />
+        <rect x="10" y="20" width="10" height="10" rx="2" />
+        <rect x="20" y="20" width="10" height="10" rx="2" />
+      </g>
+      <g className="origin-[25px_5px] transition-transform duration-200 ease-(--ease-pixel) group-hover/brand:translate-x-[1.4px] group-hover/brand:-translate-y-[1.6px] group-hover/brand:rotate-[5deg]">
+        <rect x="20" y="0" width="10" height="10" rx="2" fill="#5EEAD4" transform="translate(0.8 -1.4) rotate(4 25 5)" />
+      </g>
+    </svg>
+  );
+}
 
+/** Logo + štítek Core (navy s mint textem). */
+function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link
-      href={item.href}
-      className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2.5 text-[0.9375rem] transition-colors",
-        isActive
-          ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
-          : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-accent-foreground"
-      )}
+      href="/"
+      aria-label="SPX Core, dashboard"
+      className={cn("group/brand flex items-center gap-2.5 rounded-xl px-2 py-1 text-foreground outline-none focus-visible:ring-4 focus-visible:ring-ring/35", compact && "justify-center px-0")}
     >
-      <item.icon className="h-5 w-5 shrink-0" />
-      {item.label}
+      <BrandMark className="size-7 shrink-0" />
+      {!compact && (
+        <>
+          <b className="font-heading text-[21px] font-extrabold tracking-[-0.5px] dark:text-white">SoloPixel</b>
+          <span className="rounded-md bg-navy px-[7px] py-[3px] text-[11px] leading-none font-bold text-mint dark:bg-mint/15">Core</span>
+        </>
+      )}
     </Link>
   );
 }
 
-function SidebarNav({ role, features }: { role: UserRole; features: NavFeature[] }) {
+function NavLink({
+  item,
+  pathname,
+  count,
+  collapsible,
+}: {
+  item: NavItem;
+  pathname: string;
+  count?: number;
+  /** Pod 1024 px jen ikona (sbalený panel na tabletu). */
+  collapsible: boolean;
+}) {
+  const isActive = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
+  const hasCount = !!count && count > 0;
+
+  return (
+    <Link
+      href={item.href}
+      title={collapsible ? item.label : undefined}
+      aria-current={isActive ? "page" : undefined}
+      className={cn(
+        "relative flex items-center gap-[11px] rounded-[11px] px-2.5 py-2 text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-4 focus-visible:ring-ring/35",
+        collapsible && "max-lg:justify-center max-lg:px-0 max-lg:py-2.5",
+        isActive
+          ? "bg-sidebar-primary font-bold text-sidebar-primary-foreground"
+          : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+      )}
+    >
+      <item.icon className="size-[18px] shrink-0" strokeWidth={2} />
+      <span className={cn("min-w-0 flex-1 truncate", collapsible && "max-lg:sr-only")}>{item.label}</span>
+      {hasCount && (
+        <span
+          className={cn(
+            "rounded-full px-2 py-px text-xs font-bold tabular-nums",
+            isActive ? "bg-mint text-navy" : "bg-[var(--sidebar-badge)] text-[var(--sidebar-badge-foreground)]",
+            collapsible && "max-lg:absolute max-lg:top-0.5 max-lg:right-0.5 max-lg:px-1.5 max-lg:text-[10px]"
+          )}
+        >
+          {count}
+          <span className="sr-only"> čeká</span>
+        </span>
+      )}
+      {/* Aktivní položka: mint čtvereček vpravo, jako vyskočený pixel z loga */}
+      {isActive && !hasCount && (
+        <i
+          aria-hidden="true"
+          className={cn("-mt-1 block size-[9px] shrink-0 rotate-[8deg] rounded-[2px] bg-mint", collapsible && "max-lg:hidden")}
+        />
+      )}
+    </Link>
+  );
+}
+
+function SidebarNav({
+  role,
+  features,
+  counts,
+  collapsible,
+}: {
+  role: UserRole;
+  features: NavFeature[];
+  counts: NavCounts;
+  collapsible: boolean;
+}) {
   const pathname = usePathname();
 
   return (
-    <div className="space-y-6">
+    <div className="flex flex-col gap-3">
       {navGroups.map((group, gi) => {
         const visibleItems = group.items.filter((item) => navItemVisible(item, role, features));
         if (visibleItems.length === 0) return null;
 
         return (
-          <div key={gi}>
+          <div key={gi} className="flex flex-col gap-0.5">
             {group.title && (
-              <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-wider text-sidebar-foreground/40">
+              <p className={cn("px-2.5 pb-1 text-[11.5px] font-semibold text-[var(--sidebar-muted)]", collapsible && "max-lg:sr-only")}>
                 {group.title}
               </p>
             )}
-            <div className="space-y-1">
-              {visibleItems.map((item) => (
-                <NavLink key={item.href} item={item} pathname={pathname} />
-              ))}
-            </div>
+            {visibleItems.map((item) => (
+              <NavLink key={item.href} item={item} pathname={pathname} count={counts[item.href]} collapsible={collapsible} />
+            ))}
           </div>
         );
       })}
@@ -61,36 +136,51 @@ function SidebarNav({ role, features }: { role: UserRole; features: NavFeature[]
   );
 }
 
-export function AppSidebar({ role, features }: { role: UserRole; features: NavFeature[] }) {
+interface SidebarProps {
+  role: UserRole;
+  features: NavFeature[];
+  counts: NavCounts;
+  user: MenuUser;
+}
+
+/** Boční panel 248 px (pod 1024 px sbalený na ikony): logo, menu po skupinách, uživatel dole. */
+export function AppSidebar({ role, features, counts, user }: SidebarProps) {
   return (
-    <aside className="flex h-full w-[17rem] flex-col bg-sidebar text-sidebar-foreground">
-      <div className="flex h-16 items-center px-5">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 font-heading text-xl font-bold tracking-tight"
-        >
-          <PixelLogo className="size-7 shrink-0" />
-          SPX Core
-        </Link>
+    <aside className="relative flex h-full w-[76px] flex-col gap-3.5 overflow-hidden border-r border-sidebar-border bg-sidebar px-3 pt-[18px] text-sidebar-foreground lg:w-[248px] lg:px-3.5">
+      {/* Dekorace: mřížka zaoblených čtverců z loga v dolním rohu (globals.css) */}
+      <span aria-hidden="true" className="sidebar-grid" />
+      <div className="hidden lg:block">
+        <Brand />
       </div>
-      <nav className="flex-1 overflow-y-auto p-4">
-        <SidebarNav role={role} features={features} />
+      <div className="lg:hidden">
+        <Brand compact />
+      </div>
+      <nav aria-label="Hlavní menu" className="relative -mx-1 flex-1 overflow-y-auto px-1 pb-2 [scrollbar-width:thin]">
+        <SidebarNav role={role} features={features} counts={counts} collapsible />
       </nav>
-      <div className="px-1 py-1">
-        <AppVersion />
+      <div className="relative border-t border-sidebar-border pt-2">
+        <div className="hidden lg:block">
+          <UserMenu user={user} />
+        </div>
+        <div className="lg:hidden">
+          <UserMenu user={user} compact />
+        </div>
+        <AppVersion className="px-1.5 py-2 max-lg:hidden" />
       </div>
     </aside>
   );
 }
 
-export function MobileSidebar({ role, features }: { role: UserRole; features: NavFeature[] }) {
+/** Menu ve vysouvacím panelu na mobilu: stejné položky, uživatel a verze dole. */
+export function MobileSidebar({ role, features, counts, user }: SidebarProps) {
   return (
     <div className="flex min-h-[calc(100dvh-4rem)] flex-col">
-      <nav className="flex-1 overflow-y-auto p-3">
-        <SidebarNav role={role} features={features} />
+      <nav aria-label="Hlavní menu" className="flex-1 overflow-y-auto p-3">
+        <SidebarNav role={role} features={features} counts={counts} collapsible={false} />
       </nav>
-      <div className="border-t px-1 py-1">
-        <AppVersion />
+      <div className="border-t px-3 pt-2">
+        <UserMenu user={user} />
+        <AppVersion className="px-1.5 py-2" />
       </div>
     </div>
   );

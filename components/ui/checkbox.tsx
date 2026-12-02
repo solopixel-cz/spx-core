@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { cn } from "@/lib/utils";
-import { Check, Minus } from "lucide-react";
+import { Minus } from "lucide-react";
 
 interface CheckboxProps {
   checked?: boolean;
@@ -14,6 +14,7 @@ interface CheckboxProps {
   "aria-label"?: string;
 }
 
+/** Zaškrtávátko 17 px: zaškrtnuté navy s mint fajfkou (v tmavém režimu naopak). */
 const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
   ({ checked = false, indeterminate = false, onCheckedChange, className, disabled, ...props }, ref) => {
     const on = checked || indeterminate;
@@ -26,13 +27,21 @@ const Checkbox = React.forwardRef<HTMLButtonElement, CheckboxProps>(
         disabled={disabled}
         onClick={() => onCheckedChange?.(!checked)}
         className={cn(
-          "peer inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border border-primary shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-          on && "bg-primary text-primary-foreground",
+          "peer inline-flex size-[17px] shrink-0 items-center justify-center rounded-[5px] border-[1.5px] border-[#C9D3CF] bg-card transition-[background-color,border-color,box-shadow] duration-150 hover:border-foreground/50 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/35 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:border-input",
+          on && "border-primary bg-primary text-mark hover:border-primary",
           className
         )}
         {...props}
       >
-        {indeterminate ? <Minus className="h-3 w-3" /> : checked && <Check className="h-3 w-3" />}
+        {indeterminate ? (
+          <Minus className="size-3" strokeWidth={3} />
+        ) : (
+          checked && (
+            <svg viewBox="0 0 12 12" className="size-2.5" aria-hidden="true">
+              <path d="M2.2 6.4 4.8 9l5-6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )
+        )}
       </button>
     );
   }

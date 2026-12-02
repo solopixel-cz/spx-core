@@ -216,7 +216,7 @@ export default function PromoKodyPage() {
         items={[{ label: "Nastavení", href: "/settings" }, { label: "Promo kódy" }]}
       />
       <div>
-        <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">Promo kódy</h1>
+        <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">Promo kódy</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Kódy pro poptávkový formulář na webu. Formulář přijme jen platný kód a každé
           odeslání s kódem se započítá jako použití. Ke každému kódu lze stáhnout QR kód, který otevře

@@ -19,7 +19,7 @@ export default async function NotifikacePage() {
       />
       <div className="flex items-start gap-2">
         <div>
-          <h1 className="font-heading text-2xl font-bold">Notifikace</h1>
+          <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">Notifikace</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Upozornění na nové poptávky z webu, vyplněné podklady a další události.
             Uvnitř aplikace je vždycky uvidíš u zvonku nahoře.

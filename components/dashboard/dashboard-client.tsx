@@ -281,7 +281,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
         <div className="relative flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
           <div className="space-y-2">
             <p className="text-xs font-medium tracking-wide text-primary uppercase">{dateHeading(today)}</p>
-            <h1 className="font-heading text-[1.75rem] leading-tight font-bold tracking-tight sm:text-3xl">{data.name ? `Ahoj ${data.name}` : "Ahoj"}</h1>
+            <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">{data.name ? `Ahoj ${data.name}` : "Ahoj"}</h1>
             <p className="max-w-2xl text-sm text-muted-foreground sm:text-base">{summary}</p>
             <div className="flex flex-wrap gap-1.5 pt-1">
               {todo === 0 && <Chip className="bg-emerald-500/12 text-emerald-700 dark:text-emerald-300">Nic nehoří</Chip>}

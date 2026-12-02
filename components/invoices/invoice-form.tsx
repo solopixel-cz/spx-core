@@ -350,7 +350,7 @@ export function InvoiceForm({
 
       {/* Pravý sloupec — souhrn (lepkavý) */}
       <div className="lg:col-span-1">
-        <Card className="lg:sticky lg:top-6">
+        <Card className="lg:sticky lg:top-[92px]">
           <CardHeader>
             <CardTitle className="text-base">Souhrn</CardTitle>
           </CardHeader>
