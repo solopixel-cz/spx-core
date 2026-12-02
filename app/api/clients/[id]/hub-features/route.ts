@@ -4,10 +4,21 @@ import { requireAuth } from "@/lib/auth";
 import { getAdminFirestore } from "@/lib/firebase/admin";
 import { FieldValue } from "firebase-admin/firestore";
 import { logActivity } from "@/lib/activity";
-import { HUB_FEATURES, HUB_FEATURE_REQUIRES, hubFeatureDependents, hubFeaturesFrom, isHubFeature } from "@/lib/hub-features";
+import {
+  HUB_FEATURES,
+  HUB_FEATURE_PLANS,
+  HUB_FEATURE_REQUIRES,
+  hubFeatureDependents,
+  hubFeaturePlanLabels,
+  hubFeaturesFrom,
+  isHubFeature,
+  planAllowsHubFeature,
+} from "@/lib/hub-features";
 
-// PATCH /api/clients/[id]/hub-features — { feature: 'stats' | 'statsPlus' | 'references', enabled: boolean }
+// PATCH /api/clients/[id]/hub-features — { feature: klíč z HUB_FEATURES, enabled: boolean }
 // Rozšířené statistiky jdou zapnout jen se Statistikami; vypnutí Statistik vypne i je.
+// Funkce vázané na tarif (HUB_FEATURE_PLANS, dnes Rezervace) jdou zapnout jen klientovi
+// s běžícím předplatným vizitky v odpovídajícím tarifu.
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const user = await requireAuth();
@@ -37,6 +48,22 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         { status: 409 }
       );
     }
+    // Tarif se hlídá jen při zapínání: kdyby klient přešel níž, už zapnutá funkce
+    // se sama nevypne — to je rozhodnutí týmu, ne vedlejší účinek zápisu.
+    if (enabled && HUB_FEATURE_PLANS[feature]) {
+      const subsSnap = await db.collection("subscriptions").where("clientId", "==", id).get();
+      const plans = subsSnap.docs
+        .map((d) => d.data())
+        .filter((sub) => (sub.service ?? "card") === "card" && sub.status !== "cancelled")
+        .map((sub) => (sub.plan as string | undefined) ?? null);
+      if (!planAllowsHubFeature(feature, plans)) {
+        return NextResponse.json(
+          { error: `${HUB_FEATURES[feature]} jsou jen pro tarif ${hubFeaturePlanLabels(feature)}. Nejdřív změňte tarif vizitky.` },
+          { status: 409 }
+        );
+      }
+    }
+
     // Vypnutí funkce zhasne i ty, které na ní stojí.
     const alsoOff = enabled ? [] : hubFeatureDependents(feature).filter((f) => current[f]);
 

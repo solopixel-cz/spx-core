@@ -13,6 +13,7 @@ import {
   HUB_FEATURE_INFO,
   HUB_FEATURE_REQUIRES,
   hubFeatureDependents,
+  hubFeaturePlanLabels,
   type HubFeature,
   type HubFeatures,
 } from "@/lib/hub-features";
@@ -111,6 +112,9 @@ export function HubSection({
                 const on = state[feature];
                 const required = HUB_FEATURE_REQUIRES[feature];
                 const blocked = !on && required !== undefined && !state[required];
+                // Tarif hlídá server (předplatná se sem nenačítají a sales je vůbec nevidí),
+                // karta jen řekne, že na funkci je potřeba vyšší tarif.
+                const planLabels = hubFeaturePlanLabels(feature);
                 return (
                   <li key={feature} className={cn("flex items-center gap-3 px-4 py-3", blocked && "opacity-60")}>
                     <div className="min-w-0 flex-1">
@@ -118,6 +122,7 @@ export function HubSection({
                       <p className="text-xs text-muted-foreground">
                         {HUB_FEATURE_INFO[feature]}
                         {required && ` · vyžaduje ${HUB_FEATURES[required]}`}
+                        {planLabels && ` · jen tarif ${planLabels}`}
                       </p>
                     </div>
                     <button
