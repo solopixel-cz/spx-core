@@ -37,7 +37,7 @@ export function PageHeader({ title, description, action, crumbs, children, class
             <h1 className={pageTitleClass}>{title}</h1>
             {description && <p className="mt-1.5 max-w-[62ch] text-[15px] text-muted-foreground">{description}</p>}
           </div>
-          {action && <div className="flex flex-wrap items-center gap-2.5">{action}</div>}
+          {action && <div data-page-actions className="flex flex-wrap items-center gap-2.5">{action}</div>}
         </div>
       </div>
       {children}

@@ -16,8 +16,7 @@ import {
   Phone,
   Mail,
   Bot,
-  History,
-} from "lucide-react";
+  } from "lucide-react";
 
 export interface ActivityRow {
   id: string;
@@ -187,7 +186,6 @@ export function AktivitaPageClient({
 
       {filtered.length === 0 ? (
         <EmptyState
-          icon={History}
           title="Žádná aktivita"
           description="Nenalezeny žádné záznamy pro zvolené filtry."
         />

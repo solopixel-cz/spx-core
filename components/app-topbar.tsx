@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useSyncExternalStore } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { Menu, Search, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -17,6 +17,7 @@ import { CommandSearch } from "@/components/command-search";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import type { MenuUser } from "@/components/user-menu";
 import type { NavFeature } from "@/lib/nav";
+import { plainKey, QUICK_ACTIONS } from "@/lib/hotkeys";
 import type { NavCounts } from "@/lib/nav-counts";
 
 const noopSubscribe = () => () => {};
@@ -35,6 +36,7 @@ export function AppTopbar({
   counts: NavCounts;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const { refresh, isRefreshing } = useRefreshControls();
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -58,11 +60,32 @@ export function AppTopbar({
       if ((e.metaKey || e.ctrlKey) && e.key === "k") {
         e.preventDefault();
         setSearchOpen(true);
+        return;
+      }
+      if (!plainKey(e)) return;
+      // Shift + F / K / O: rychlé akce z ⌘K (README, bod 5).
+      if (e.shiftKey) {
+        const action = QUICK_ACTIONS.find((a) => a.key === e.key.toUpperCase());
+        if (action && (!action.finance || user.role !== "sales")) {
+          e.preventDefault();
+          router.push(action.href);
+        }
+        return;
+      }
+      // N: primární akce stránky (jediné primární tlačítko v hlavičce).
+      if (e.key === "n" || e.key === "N") {
+        const primary = document.querySelector<HTMLElement>(
+          "[data-page-actions] [data-slot=button][data-variant=default]"
+        );
+        if (primary) {
+          e.preventDefault();
+          primary.click();
+        }
       }
     }
     document.addEventListener("keydown", handleKeyDown);
     return () => document.removeEventListener("keydown", handleKeyDown);
-  }, []);
+  }, [router, user.role]);
 
   return (
     <>
@@ -91,7 +114,7 @@ export function AppTopbar({
         <button
           type="button"
           onClick={() => setSearchOpen(true)}
-          className="hidden h-10 w-full max-w-[440px] items-center gap-2.5 rounded-xl border bg-card px-3 text-left text-sm text-[#8A949C] transition-[border-color,box-shadow] duration-150 outline-none hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/35 md:flex dark:text-muted-foreground"
+          className="hidden h-10 w-full max-w-[440px] items-center gap-2.5 rounded-xl border bg-card px-3 text-left text-sm text-muted-foreground transition-[border-color,box-shadow] duration-150 outline-none hover:border-foreground/30 focus-visible:border-ring focus-visible:ring-4 focus-visible:ring-ring/35 md:flex"
         >
           <Search className="size-[17px] shrink-0" />
           <span className="flex-1 truncate">Hledat klienta, doménu, ticket…</span>

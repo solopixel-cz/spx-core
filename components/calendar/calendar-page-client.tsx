@@ -229,7 +229,7 @@ export function CalendarPageClient({
                   <span
                     className={cn(
                       "flex size-7 items-center justify-center rounded-lg text-[13px] font-bold tabular-nums",
-                      outside && "font-semibold text-muted-foreground/60",
+                      outside && "font-semibold text-muted-foreground",
                       isToday && "bg-navy text-mint"
                     )}
                   >

@@ -12,6 +12,7 @@ import {
   TableRow,
   TableShell,
   TableSummary,
+  TableKeysHint,
 } from "@/components/ui/table";
 import { AlarmClock, Download, FileText, Plus, Wallet } from "lucide-react";
 import { FilterBar, FilterChips, FilterSearch } from "@/components/filter-bar";
@@ -224,7 +225,9 @@ export function InvoicesPageClient({
         </Table>
       </TableShell>
 
-      <TableSummary shown={shown.length} total={invoices.length} />
+      <TableSummary shown={shown.length} total={invoices.length}>
+        <TableKeysHint />
+      </TableSummary>
     </div>
   );
 }

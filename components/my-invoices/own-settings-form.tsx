@@ -36,6 +36,8 @@ export function OwnSettingsFormView({
     watch,
     formState: { errors },
   } = useForm<OwnSettingsForm>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(ownSettingsFormSchema) as any,
     defaultValues: {
@@ -112,7 +114,7 @@ export function OwnSettingsFormView({
         <div className="space-y-2">
           <Label htmlFor="s-ico">IČO *</Label>
           <div className="flex max-w-md gap-2">
-            <Input id="s-ico" inputMode="numeric" {...register("ico")} />
+            <Input id="s-ico" inputMode="numeric" aria-invalid={!!errors.ico} {...register("ico")} />
             <Button type="button" variant="outline" onClick={loadAres} disabled={aresBusy}>
               {aresBusy ? <Loader2 className="mr-1 h-4 w-4 animate-spin" /> : <Search className="mr-1 h-4 w-4" />}
               Načíst z ARES

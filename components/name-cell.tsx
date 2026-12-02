@@ -25,24 +25,29 @@ export function InitialsAvatar({ name, className }: { name: string; className?: 
 
 /**
  * První sloupec tabulky (README, Tabulka): avatar s iniciálami, jméno tučně
- * a pod ním firma šedě. Jméno je odkaz na detail, když je `href`.
+ * a pod ním firma šedě. Jméno je odkaz na detail, když je `href`, nebo
+ * otevře rychlý náhled, když je `onPreview` (README: klik na jméno).
  */
 export function NameCell({
   name,
   sub,
   href,
+  onPreview,
   className,
 }: {
   name: string;
   sub?: React.ReactNode;
   href?: string;
+  onPreview?: () => void;
   className?: string;
 }) {
   return (
     <div className={cn("flex min-w-0 items-center gap-3", className)}>
       <InitialsAvatar name={name} />
       <div className="min-w-0 leading-tight">
-        {href ? (
+        {onPreview ? (
+          <PreviewName name={name} onPreview={onPreview} className="block max-w-full truncate" />
+        ) : href ? (
           <Link href={href} className="block truncate font-bold hover:underline">
             {name}
           </Link>
@@ -52,5 +57,20 @@ export function NameCell({
         {sub && <span className="mt-0.5 block truncate text-[13px] text-muted-foreground">{sub}</span>}
       </div>
     </div>
+  );
+}
+
+/** Jméno jako tlačítko rychlého náhledu; mezerník na řádku tabulky ho najde přes `data-quick-preview`. */
+export function PreviewName({ name, onPreview, className }: { name: string; onPreview: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      data-quick-preview
+      onClick={onPreview}
+      title="Rychlý náhled (mezerník)"
+      className={cn("rounded-sm text-left font-bold outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring", className)}
+    >
+      {name}
+    </button>
   );
 }

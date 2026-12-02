@@ -46,6 +46,8 @@ export function CostPaymentForm({
     watch,
     formState: { errors, isSubmitting },
   } = useForm<CostPaymentFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(costPaymentFormSchema),
     defaultValues: {
       serviceId: service.id,
@@ -97,7 +99,7 @@ export function CostPaymentForm({
             autoFocus
             placeholder="0"
             className="sm:max-w-48"
-            {...register("amount")}
+            aria-invalid={!!errors.amount} {...register("amount")}
           />
           <Select
             items={currencyItems}

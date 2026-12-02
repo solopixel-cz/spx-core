@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { createContext, useContext, useState, useEffect, useMemo } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -27,10 +27,11 @@ import {
   TableRow,
   TableShell,
   TableSummary,
+  TableKeysHint,
 } from "@/components/ui/table";
 import { StatusBadge } from "@/components/status-badge";
 import { clientStatus, statusColorClasses } from "@/lib/status";
-import { Building2, Check, Contact, Plus, TriangleAlert } from "lucide-react";
+import { Building2, Check, Contact, Mail, Plus, Receipt, TriangleAlert } from "lucide-react";
 import {
   EntityCard,
   EntityCardEmpty,
@@ -50,6 +51,8 @@ import { cn } from "@/lib/utils";
 import { HUB_FEATURES, type HubFeature } from "@/lib/hub-features";
 import { SortButton } from "@/components/sortable-head";
 import { PageHeader } from "@/components/page-header";
+import { PreviewName } from "@/components/name-cell";
+import { QuickPreview } from "@/components/quick-preview";
 import { compareSortValues, type SortValue } from "@/lib/use-table-sort";
 
 export interface ClientRow {
@@ -199,7 +202,11 @@ function ClientAvatar({ client }: { client: ClientRow }) {
 }
 
 /** Klient: jméno + stav (výjimky), pod tím značka nebo kontakt a e-mail. */
+/** Otevře rychlý náhled klienta (sloupce tabulky jsou mimo komponentu stránky). */
+const PreviewContext = createContext<((id: string) => void) | null>(null);
+
 function ClientCell({ client: c }: { client: ClientRow }) {
+  const openPreview = useContext(PreviewContext);
   const sub = [
     c.kind === "company" ? c.contactName && `kontakt: ${c.contactName}` : c.company,
     c.email,
@@ -209,9 +216,13 @@ function ClientCell({ client: c }: { client: ClientRow }) {
       <ClientAvatar client={c} />
       <span className="flex min-w-0 flex-col">
         <span className="flex flex-wrap items-center gap-2">
-          <Link href={`/clients/${c.id}`} className="font-bold hover:underline">
-            {c.name}
-          </Link>
+          {openPreview ? (
+            <PreviewName name={c.name} onPreview={() => openPreview(c.id)} />
+          ) : (
+            <Link href={`/clients/${c.id}`} className="font-bold hover:underline">
+              {c.name}
+            </Link>
+          )}
           <ClientStatusBadge status={c.status} />
         </span>
         {sub.length > 0 && (
@@ -424,6 +435,8 @@ export function ClientsPageClient({
 }) {
   const router = useRouter();
   const [clients, setClients] = useState(initialClients);
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const preview = previewId ? clients.find((c) => c.id === previewId) : undefined;
   const [globalFilter, setGlobalFilter] = useState("");
   const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [segment, setSegment] = useState<Segment>("cards");
@@ -548,6 +561,7 @@ export function ClientsPageClient({
   const statusValue = (columnFilters.find((f) => f.id === "status")?.value as string) ?? "all";
 
   return (
+    <PreviewContext.Provider value={archived ? null : setPreviewId}>
     <div className="space-y-5">
       <PageHeader
         title={archived ? "Archiv klientů" : "Klienti"}
@@ -712,7 +726,9 @@ export function ClientsPageClient({
         </Table>
       </TableShell>
 
-      <TableSummary shown={rows.length} total={segmentData.length} />
+      <TableSummary shown={rows.length} total={segmentData.length}>
+        <TableKeysHint select={canArchive} preview />
+      </TableSummary>
 
       {canArchive && (
         <BulkArchiveBar
@@ -728,6 +744,54 @@ export function ClientsPageClient({
           }
         />
       )}
+
+      {preview && (
+        <QuickPreview
+          open={!!previewId}
+          onOpenChange={(open) => !open && setPreviewId(null)}
+          name={preview.name}
+          sub={preview.kind === "company" ? preview.contactName && `kontakt: ${preview.contactName}` : preview.company}
+          badge={<StatusBadge map={clientStatus} value={preview.status} />}
+          href={`/clients/${preview.id}`}
+          rows={[
+            { label: "E-mail", value: preview.email, copy: preview.email },
+            {
+              label: "Vizitka",
+              value: preview.card?.host ? (instanceStatusLabels[preview.card.status] ? `${preview.card.host} · ${instanceStatusLabels[preview.card.status].toLowerCase()}` : preview.card.host) : null,
+            },
+            {
+              label: "Paušál",
+              value:
+                preview.billing === "internal"
+                  ? "Interní"
+                  : preview.billing === "paying"
+                    ? [preview.planLabel, preview.priceMonthly != null && `${formatCurrency(preview.priceMonthly)}/měs`].filter(Boolean).join(" · ")
+                    : null,
+            },
+            { label: "Služby", value: [preview.services.cards && `vizitky ${preview.services.cards}`, preview.services.webs && `weby ${preview.services.webs}`, preview.services.projects && `zakázky ${preview.services.projects}`].filter(Boolean).join(", ") || null },
+            { label: "HUB", value: preview.hub.invited ? "Pozván do HUB" : "Nepozván" },
+            { label: "Obchodník", value: preview.ownerName },
+            { label: "Upraveno", value: preview.updatedAt ? formatRelativeDay(preview.updatedAt) : null },
+          ]}
+          actions={
+            <>
+              {preview.email && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<a href={`mailto:${preview.email}`} />}>
+                  <Mail />
+                  Napsat e-mail
+                </Button>
+              )}
+              {canArchive && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/invoices/new?clientId=${preview.id}`} />}>
+                  <Receipt />
+                  Faktura
+                </Button>
+              )}
+            </>
+          }
+        />
+      )}
     </div>
+    </PreviewContext.Provider>
   );
 }

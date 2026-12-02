@@ -113,6 +113,8 @@ export function InvoiceForm({
     reset,
     formState: { errors },
   } = useForm<InvoiceFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(invoiceFormSchema) as any,
     defaultValues: {
@@ -254,7 +256,7 @@ export function InvoiceForm({
                   }
                 }}
               >
-                <SelectTrigger className="w-full max-w-md">
+                <SelectTrigger className="w-full max-w-md" aria-label="Odběratel">
                   <SelectValue placeholder="Vyberte klienta" />
                 </SelectTrigger>
                 <SelectContent>
@@ -520,7 +522,7 @@ export function InvoiceForm({
             </button>
           </div>
           {customDue ? (
-            <Input id="dueAt" type="date" aria-labelledby="due-label" {...register("dueAt")} />
+            <Input id="dueAt" type="date" aria-labelledby="due-label" aria-invalid={!!errors.dueAt} {...register("dueAt")} />
           ) : (
             <p className="text-[12.5px] text-muted-foreground tabular-nums">
               do {dueAt ? new Date(dueAt + "T12:00:00").toLocaleDateString("cs-CZ") : "—"}

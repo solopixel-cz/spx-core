@@ -19,8 +19,10 @@ import {
   TableRow,
   TableShell,
   TableSummary,
+  TableKeysHint,
 } from "@/components/ui/table";
 import { NameCell } from "@/components/name-cell";
+import { QuickPreview } from "@/components/quick-preview";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -146,6 +148,7 @@ export function ProspektiPageClient({
 }) {
   const router = useRouter();
   const [prospects, setProspects] = useState(initialProspects);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [tab, setTab] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [ownerFilter, setOwnerFilter] = useState("all");
@@ -345,6 +348,7 @@ export function ProspektiPageClient({
     router.refresh();
   }
 
+  const preview = previewId ? prospects.find((p) => p.id === previewId) : undefined;
   const ownerName = (uid: string | null) => {
     const u = users.find((x) => x.id === uid);
     if (!u) return null;
@@ -570,6 +574,7 @@ export function ProspektiPageClient({
                         name={prospect.name}
                         sub={subOf(prospect)}
                         href={archived ? undefined : `/prospects/${prospect.id}`}
+                        onPreview={archived ? undefined : () => setPreviewId(prospect.id)}
                       />
                     </TableCell>
                     <TableCell className="truncate">{prospect.city || "—"}</TableCell>
@@ -679,7 +684,50 @@ export function ProspektiPageClient({
 
       <TableSummary shown={sorted.length} total={prospects.length}>
         {hasMore && <span>načteno prvních {prospects.length}</span>}
+        <TableKeysHint select={isAdminOrMember} preview={!archived} />
       </TableSummary>
+
+      {preview && (
+        <QuickPreview
+          open={!!previewId}
+          onOpenChange={(open) => !open && setPreviewId(null)}
+          name={preview.name}
+          sub={subOf(preview)}
+          badge={<StatusBadge map={prospectStatus} value={preview.status} />}
+          href={`/prospects/${preview.id}`}
+          rows={[
+            { label: "E-mail", value: preview.email, copy: preview.email },
+            { label: "Telefon", value: preview.phone, copy: preview.phone },
+            { label: "Město", value: preview.city },
+            { label: "Kategorie", value: preview.category },
+            { label: "Vlastník", value: ownerName(preview.ownerUid) },
+            { label: "Follow-up", value: preview.nextFollowUpAt ? formatDateTime(preview.nextFollowUpAt) : null },
+            { label: "Poslední kontakt", value: preview.lastTouchAt ? formatRelativeDay(preview.lastTouchAt) : null },
+          ]}
+          actions={
+            <>
+              {preview.email && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<a href={`mailto:${preview.email}`} />}>
+                  <Mail />
+                  Napsat e-mail
+                </Button>
+              )}
+              {preview.phone && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<a href={`tel:${preview.phone.replace(/\s/g, "")}`} />}>
+                  <Phone />
+                  Zavolat
+                </Button>
+              )}
+              {preview.demoUrl && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<a href={preview.demoUrl} target="_blank" rel="noopener noreferrer" />}>
+                  <Monitor />
+                  Demo vizitka
+                </Button>
+              )}
+            </>
+          }
+        />
+      )}
 
       {isAdminOrMember && (
         <BulkArchiveBar

@@ -216,7 +216,7 @@ export default function UzivatelePage() {
                       handleChangeRole(user.id, val as "admin" | "member" | "sales")
                     }
                   >
-                    <SelectTrigger className="h-8 w-36">
+                    <SelectTrigger className="h-8 w-36" aria-label={`Role: ${user.displayName}`}>
                       {actingKey === `${user.id}-role` && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
                       <SelectValue />
                     </SelectTrigger>

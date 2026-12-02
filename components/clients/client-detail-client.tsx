@@ -752,7 +752,7 @@ export function ClientDetailClient({
                     }
                   }}
                 >
-                  <SelectTrigger className="mt-3 w-full">
+                  <SelectTrigger className="mt-3 w-full" aria-label="Obchodní vlastník">
                     {savingOwner && <Loader2 className="animate-spin" />}
                     <SelectValue placeholder="Vyberte obchodníka" />
                   </SelectTrigger>

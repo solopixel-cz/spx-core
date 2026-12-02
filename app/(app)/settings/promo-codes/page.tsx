@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus, Power, QrCode, TicketPercent, Users } from "lucide-react";
+import { Loader2, Pencil, Plus, Power, QrCode, Users } from "lucide-react";
 import { useRefresh } from "@/components/refresh-context";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -283,7 +283,6 @@ export default function PromoKodyPage() {
 
       {codes.length === 0 ? (
         <EmptyState
-          icon={TicketPercent}
           title="Zatím žádné promo kódy"
           description="Vytvořte první kód a rozdejte ho třeba na letáku."
         />

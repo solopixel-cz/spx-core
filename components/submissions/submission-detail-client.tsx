@@ -418,7 +418,7 @@ function FieldRow({
     <div className={cn(block ? "space-y-1" : "grid gap-1 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:gap-4")}>
       <dt>
         <span className="text-muted-foreground">{labelText}</span>
-        {hint && <span className="block text-xs text-muted-foreground/70">{hint}</span>}
+        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
       </dt>
       <dd className="min-w-0">{content}</dd>
     </div>
@@ -429,7 +429,7 @@ function Missing({ required }: { required?: boolean }) {
   return required ? (
     <span className="text-amber-600 dark:text-amber-400">Chybí (povinné)</span>
   ) : (
-    <span className="italic text-muted-foreground/70">Nevyplněno</span>
+    <span className="italic text-muted-foreground">Nevyplněno</span>
   );
 }
 

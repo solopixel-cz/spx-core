@@ -262,58 +262,54 @@ function DraggableCard({
 }) {
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: ticket.id });
   return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      role="button"
-      onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") onOpen();
-      }}
-      className={cn(
-        "touch-manipulation rounded-[14px] outline-none focus-visible:ring-4 focus-visible:ring-ring/35",
-        isDragging && "opacity-40"
-      )}
-    >
-      <CardBody
-        ticket={ticket}
-        assigneeName={assigneeName}
-        className="transition-transform duration-150 hover:-translate-y-0.5"
-        menu={
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  className="-mt-0.5 -mr-1 shrink-0 text-muted-foreground"
-                  aria-label="Přesunout"
-                  // Menu nesmí spustit tažení ani otevřít detail.
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              }
-            >
-              <MoreHorizontal />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuLabel>Přesunout do</DropdownMenuLabel>
-              {TICKET_STATUSES.filter((s) => s !== status).map((s) => (
-                <DropdownMenuItem
-                  key={s}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMove(s);
-                  }}
-                >
-                  {ticketStatusLabels[s]}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        }
-      />
+    // Menu „Přesunout“ leží vedle přetahovatelné karty, ne v ní (tlačítko nesmí být v tlačítku).
+    <div className={cn("relative transition-transform duration-150 hover:-translate-y-0.5", isDragging && "opacity-40")}>
+      <div
+        ref={setNodeRef}
+        {...attributes}
+        {...listeners}
+        role="button"
+        onClick={onOpen}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onOpen();
+        }}
+        className="touch-manipulation rounded-[14px] outline-none focus-visible:ring-4 focus-visible:ring-ring/35"
+      >
+        <CardBody ticket={ticket} assigneeName={assigneeName} menu={<span aria-hidden="true" className="size-6 shrink-0" />} />
+      </div>
+      <div className="absolute top-3 right-2.5">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0 text-muted-foreground"
+                aria-label="Přesunout"
+                // Menu nesmí spustit tažení ani otevřít detail.
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+              />
+            }
+          >
+            <MoreHorizontal />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuLabel>Přesunout do</DropdownMenuLabel>
+            {TICKET_STATUSES.filter((s) => s !== status).map((s) => (
+              <DropdownMenuItem
+                key={s}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMove(s);
+                }}
+              >
+                {ticketStatusLabels[s]}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }
@@ -358,12 +354,12 @@ function CardBody({
       )}
 
       <div className="mt-3 flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
-        <span className="flex items-center gap-1 tabular-nums" title="Založeno">
+        <span className="flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums" title="Založeno">
           <CalendarDays className="size-3.5" />
           {formatDate(ticket.createdAt)}
         </span>
         {ticket.priority === "low" || ticket.priority === "medium" ? (
-          <span className="truncate">{ticketPriorityLabels[ticket.priority]}</span>
+          <span className="min-w-0 truncate">{ticketPriorityLabels[ticket.priority]}</span>
         ) : null}
         <span className="flex-1" />
         {!!ticket.commentCount && (

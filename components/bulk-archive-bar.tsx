@@ -40,7 +40,7 @@ export const bulkButtonClass =
  * Plovoucí navy lišta hromadných akcí dole uprostřed (README, Hromadné akce):
  * „N vybraných“, akce stránky (`actions`), Archivovat a zavřít. Zobrazí se, jakmile je
  * něco vybráno. Potvrzení je inline (bez modálu); u vratné archivace nabídne
- * toast „Vrátit zpět". V režimu `restore` (tabulka archivu) nabízí obnovu.
+ * toast „Vrátit“. V režimu `restore` (tabulka archivu) nabízí obnovu.
  */
 export function BulkArchiveBar({
   collection,
@@ -59,7 +59,7 @@ export function BulkArchiveBar({
   noun: Plural;
   /** Upozornění v potvrzení (např. kaskáda u klientů). */
   warning?: string;
-  /** Nabídnout „Vrátit zpět" v toastu. Vypnout, když archivace není plně vratná. */
+  /** Nabídnout „Vrátit“ v toastu. Vypnout, když archivace není plně vratná. */
   undoable?: boolean;
   /** `archive` = aktivní seznam, `restore` = tabulka archivu. */
   mode?: "archive" | "restore";
@@ -90,7 +90,7 @@ export function BulkArchiveBar({
         toast.success(`Archivováno: ${done.length}`, {
           action: undoable
             ? {
-                label: "Vrátit zpět",
+                label: "Vrátit",
                 onClick: async () => {
                   try {
                     await postArchive("restore", collection, done);

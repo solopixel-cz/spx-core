@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AlarmClock, Download, FileText, Plus, Settings, Stamp, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableShell, TableSummary } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TableShell, TableSummary, TableKeysHint } from "@/components/ui/table";
 import { FilterBar, FilterChips } from "@/components/filter-bar";
 import { KpiCard, KpiGrid } from "@/components/kpi-card";
 import { EntityCard, EntityCardEmpty, EntityCardList } from "@/components/entity-card";
@@ -212,7 +212,9 @@ export function MyInvoicesClient({
         </Table>
       </TableShell>
 
-      <TableSummary shown={sorted.length} total={invoices.length} />
+      <TableSummary shown={sorted.length} total={invoices.length}>
+        <TableKeysHint />
+      </TableSummary>
     </div>
   );
 }

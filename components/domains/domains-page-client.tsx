@@ -33,6 +33,7 @@ import { domainHref, renewalLabel, renewalStatus, type RenewalStatus } from "@/l
 import { cn } from "@/lib/utils";
 import type { DomainData } from "@/components/clients/domains-tab";
 import { PageHeader } from "@/components/page-header";
+import { EmptyState } from "@/components/empty-state";
 import type { ClientOption } from "@/lib/domains";
 
 interface DomainRow extends DomainData {
@@ -238,89 +239,104 @@ export function DomainsPageClient({
         <FilterSearch value={query} onChange={setQuery} placeholder="Hledat doménu, klienta…" className="sm:ml-auto" />
       </FilterBar>
 
-      {/* Mobil: karty */}
-      <EntityCardList>
-        {sorted.length === 0 ? (
-          <EntityCardEmpty>Žádné domény</EntityCardEmpty>
-        ) : (
-          sorted.map((r) => (
-            <EntityCard
-              key={r.id}
-              href={`/domains/${r.id}/edit`}
-              className={
-                !r.autoRenew && (r.status.level === "overdue" || r.status.level === "urgent")
-                  ? "border-l-4 border-l-destructive"
-                  : undefined
-              }
-              title={r.name}
-              subtitle={r.registrar ?? undefined}
-            >
-              <div className="mt-3 space-y-2 text-sm">
-                <Expiry row={r} />
-                <ClientCell row={r} clients={clients} />
-              </div>
-            </EntityCard>
-          ))
-        )}
-      </EntityCardList>
+      {rows.length === 0 ? (
+        <EmptyState
+          title="Zatím žádné domény"
+          description="Přidej doménu a 30 dní před obnovou ti připomeneme platbu i klienta."
+          action={
+            <Button variant="outline" nativeButton={false} render={<Link href="/domains/new" />}>
+              <Plus />
+              Přidat doménu
+            </Button>
+          }
+        />
+      ) : (
+        <>
+        {/* Mobil: karty */}
+        <EntityCardList>
+          {sorted.length === 0 ? (
+            <EntityCardEmpty>Žádné domény</EntityCardEmpty>
+          ) : (
+            sorted.map((r) => (
+              <EntityCard
+                key={r.id}
+                href={`/domains/${r.id}/edit`}
+                className={
+                  !r.autoRenew && (r.status.level === "overdue" || r.status.level === "urgent")
+                    ? "border-l-4 border-l-destructive"
+                    : undefined
+                }
+                title={r.name}
+                subtitle={r.registrar ?? undefined}
+              >
+                <div className="mt-3 space-y-2 text-sm">
+                  <Expiry row={r} />
+                  <ClientCell row={r} clients={clients} />
+                </div>
+              </EntityCard>
+            ))
+          )}
+        </EntityCardList>
 
-      {/* Desktop: tabulka */}
-      <TableShell>
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <SortableHead sortKey="name" sort={sort} onSort={toggle}>Doména</SortableHead>
-              <SortableHead sortKey="client" sort={sort} onSort={toggle}>Klient</SortableHead>
-              <SortableHead sortKey="registrar" sort={sort} onSort={toggle}>Registrátor</SortableHead>
-              <SortableHead sortKey="renewalAt" sort={sort} onSort={toggle}>Expirace</SortableHead>
-              <TableHead className="w-16"><span className="sr-only">Akce</span></TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {sorted.length === 0 ? (
+        {/* Desktop: tabulka */}
+        <TableShell>
+          <Table>
+            <TableHeader>
               <TableRow>
-                <TableCell colSpan={5} className="text-center text-muted-foreground">Žádné domény</TableCell>
+                <SortableHead sortKey="name" sort={sort} onSort={toggle}>Doména</SortableHead>
+                <SortableHead sortKey="client" sort={sort} onSort={toggle}>Klient</SortableHead>
+                <SortableHead sortKey="registrar" sort={sort} onSort={toggle}>Registrátor</SortableHead>
+                <SortableHead sortKey="renewalAt" sort={sort} onSort={toggle}>Expirace</SortableHead>
+                <TableHead className="w-16"><span className="sr-only">Akce</span></TableHead>
               </TableRow>
-            ) : (
-              sorted.map((r) => (
-                <TableRow key={r.id}>
-                  <TableCell>
-                    <a
-                      href={domainHref(r.name)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 font-bold hover:underline"
-                    >
-                      {r.name}
-                      <ExternalLink className="h-3 w-3 text-muted-foreground" />
-                    </a>
-                  </TableCell>
-                  <TableCell>
-                    <ClientCell row={r} clients={clients} />
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{r.registrar || "—"}</TableCell>
-                  <TableCell>
-                    <Expiry row={r} />
-                  </TableCell>
-                  <TableCell>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      nativeButton={false}
-                      aria-label={`Upravit ${r.name}`}
-                      render={<Link href={`/domains/${r.id}/edit`} />}
-                    >
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                  </TableCell>
+            </TableHeader>
+            <TableBody>
+              {sorted.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={5} className="text-center text-muted-foreground">Žádné domény</TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </TableShell>
+              ) : (
+                sorted.map((r) => (
+                  <TableRow key={r.id}>
+                    <TableCell>
+                      <a
+                        href={domainHref(r.name)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 font-bold hover:underline"
+                      >
+                        {r.name}
+                        <ExternalLink className="h-3 w-3 text-muted-foreground" />
+                      </a>
+                    </TableCell>
+                    <TableCell>
+                      <ClientCell row={r} clients={clients} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{r.registrar || "—"}</TableCell>
+                    <TableCell>
+                      <Expiry row={r} />
+                    </TableCell>
+                    <TableCell>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        nativeButton={false}
+                        aria-label={`Upravit ${r.name}`}
+                        render={<Link href={`/domains/${r.id}/edit`} />}
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableShell>
 
-      <TableSummary shown={sorted.length} total={rows.length} />
+        <TableSummary shown={sorted.length} total={rows.length} />
+        </>
+      )}
     </div>
   );
 }

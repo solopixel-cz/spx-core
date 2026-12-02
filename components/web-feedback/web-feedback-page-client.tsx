@@ -17,6 +17,7 @@ import {
 import { FilterBar, FilterChips, FilterSearch } from "@/components/filter-bar";
 import { EntityCard, EntityCardEmpty, EntityCardList } from "@/components/entity-card";
 import { PageHeader } from "@/components/page-header";
+import { EmptyState } from "@/components/empty-state";
 import { attributionSummary, DIRECT_SOURCE, sourceLabel } from "@/lib/attribution";
 import { durationLabel, FEEDBACK_REASONS, reasonLabel, type WebFeedbackRow } from "@/lib/web-feedback";
 
@@ -88,15 +89,23 @@ export function WebFeedbackPageClient({ rows }: { rows: WebFeedbackRow[] }) {
   }, [rows, reason, textOnly, query]);
 
 
+  if (rows.length === 0) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Zpětná vazba z webu" />
+        <EmptyState
+          title="Web zatím nic nehlásil"
+          description="Odchodový dotaz se na webu ukáže, když návštěvník odchází (jednou za 30 dní). Odpovědi se objeví tady."
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-5">
       <PageHeader title="Zpětná vazba z webu" />
 
-      {rows.length === 0 ? (
-        <p className="rounded-2xl border bg-card p-5 text-sm text-muted-foreground">
-          Zatím žádné odpovědi. Dotaz se na webu ukáže, když návštěvník odchází (jednou za 30 dní).
-        </p>
-      ) : (
+      {rows.length > 0 && (
         <FilterBar>
           <FilterChips
             label="Podle důvodu"

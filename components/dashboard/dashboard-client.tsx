@@ -103,25 +103,29 @@ const TONE_TEXT: Record<Tone, string> = {
 
 /** Řádek přehledu: popis vlevo, hodnota vpravo, volitelně odkaz a doplněk pod popisem. */
 function Row({ label, value, hint, tone = "default", href }: { label: string; value: React.ReactNode; hint?: string; tone?: Tone; href?: string }) {
-  const inner = (
-    <>
-      <div className="min-w-0">
-        <dt className="text-sm text-muted-foreground">{label}</dt>
-        {hint && <p className="truncate text-xs text-muted-foreground/80">{hint}</p>}
-      </div>
+  // dt a dd přímo v řádku (platný seznam pro čtečky), odkaz se roztáhne přes celý řádek.
+  return (
+    <div
+      className={cn(
+        "relative flex items-center justify-between gap-3 py-2",
+        href && "group/row -mx-2 rounded-lg px-2 transition-colors duration-150 hover:bg-hover has-focus-visible:ring-2 has-focus-visible:ring-ring"
+      )}
+    >
+      <dt className="min-w-0 text-sm text-muted-foreground">
+        {href ? (
+          <Link href={href} className="outline-none after:absolute after:inset-0 after:rounded-lg">
+            {label}
+          </Link>
+        ) : (
+          label
+        )}
+        {hint && <span className="block truncate text-xs text-muted-foreground">{hint}</span>}
+      </dt>
       <dd className="flex shrink-0 items-center gap-1">
         <span className={cn("text-sm font-bold tabular-nums", TONE_TEXT[tone])}>{value}</span>
         {href && <ArrowRight className="h-3 w-3 -translate-x-1 text-muted-foreground opacity-0 transition-all group-hover/row:translate-x-0 group-hover/row:opacity-100" />}
       </dd>
-    </>
-  );
-  const cls = "flex items-center justify-between gap-3 py-2";
-  return href ? (
-    <Link href={href} className={cn(cls, "group/row -mx-2 rounded-lg px-2 transition-colors duration-150 hover:bg-hover")}>
-      {inner}
-    </Link>
-  ) : (
-    <div className={cls}>{inner}</div>
+    </div>
   );
 }
 
@@ -401,7 +405,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             {date.charAt(0).toUpperCase() + date.slice(1)}. {summary}
           </p>
         </div>
-        <nav aria-label="Rychlé akce" className="flex flex-wrap items-center gap-2.5">
+        <nav aria-label="Rychlé akce" data-page-actions className="flex flex-wrap items-center gap-2.5">
           {secondary.map((a) => (
             <Button key={a.href} variant="outline" size="sm" nativeButton={false} render={<Link href={a.href} />}>
               <a.icon />

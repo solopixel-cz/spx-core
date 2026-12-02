@@ -92,3 +92,26 @@ Ověřeno: `tsc` a lint čisté (jen známá varování), `next build` procház�
 - **Backlog, termín u karty:** tickety termín nemají, karta ukazuje datum založení. Filtr „Můj“ = Řešitel.
 - **Kalendář, přepínač Týden / Měsíc a „Google Kalendář: připojeno“:** týdenní pohled není (na mobilu je den s týdenním pásem), Google Kalendář je export přes odkaz, tlačítko zůstalo „Google Kalendář a souhrn“.
 - **Dashboard, vývoj za 12 měsíců (malé dlaždice):** nahrazen grafem Měsíční příjem a KPI. Kdybys dlaždice chtěl zpátky, komponenta `trend-tiles.tsx` zůstala.
+
+## Fáze 4: překryvné vrstvy a dokončení (2. 12. 2026, čeká na schválení)
+
+- **⌘K** (`command-search.tsx`, `/api/search`): okno 560 px, výsledky napříč klienty, oslovením, fakturami (číslo i bez pomlčky, jméno klienta, nejnovější první, max. 3), doménami a tickety. Typ ukazuje ikona, pod názvem „typ · detail“ (u faktury klient, částka a stav, u domény obnova). Po načtení je vybraný první výsledek. Pod výsledky vždy Akce (Nová faktura, Nový klient, Nové oslovení) se zkratkami, bez dotazu i stránky z menu. Po zavření se dotaz smaže. Faktury a domény jen admin a member.
+- **Klávesové zkratky** (`lib/hotkeys.ts`, `app-topbar.tsx`, `ui/table.tsx`): ⌘K / Ctrl K, v tabulce J/K pohyb (řádek dostane mint proužek vlevo), Enter detail, X výběr, mezerník rychlý náhled, Esc zavře okno nebo panel, N primární akce stránky (tlačítko v hlavičce s `data-page-actions`). Rychlé akce z ⌘K jsou **Shift + F / K / O**: samotné K je podle README pohyb v tabulce. Jednopísmenné zkratky mlčí v polích a při otevřeném okně. Nápověda zkratek pod tabulkami Oslovení, Klientů, Fakturace, Moje fakturace a Podkladů (`TableKeysHint`).
+- **Rychlý náhled** (`quick-preview.tsx`): panel 440 px zprava pro Oslovení a Klienty, otevře ho klik na jméno nebo mezerník na řádku. Údaje (e-mail a telefon s kopírováním), akce Napsat e-mail, Zavolat, Demo vizitka / Faktura a primární Otevřít detail. Klik na zbytek řádku dál otevírá detail.
+- **Toast** (`ui/sonner.tsx`): navy vpravo dole, mint čtvereček s fajfkou (chyba červený, varování jantarový), 5 s, akce mint textem. U archivace (oslovení, ticket, instance, zakázka, hromadná lišta) je akce „Vrátit“ (dřív „Vrátit zpět“) a toast drží 5 s (dřív 8).
+- **Formulář v okně** (`form-modal.tsx`, `form-actions.tsx`, `ui/dialog.tsx`): okno 520 px se zaoblením 24, nadpis Bricolage, patička přes celou šířku na `#FAFBFB` se Zrušit (obrys) a primární akcí vpravo, objeví se a zvětší z 0,98. Chyby se ukážou hned po opuštění pole (`mode: "onTouched"` ve všech formulářích se zod) a pole s chybou má červený okraj (`aria-invalid`). Formulář oslovení validaci neměl: přidáno povinné jméno a kontrola e-mailu („Doplň doménu, např. .cz“), komponenta `ui/field-error.tsx`.
+- **Prázdné stavy** (`empty-state.tsx`): mřížka 3 × 3 s prázdným středem a mint pixelem, který vyskočí, nadpis, věta a první krok. Použito v Doménách, Podkladech (Nové), Zpětné vazbě z webu, Archivu, Promo kódech, Aktivitě (filtr bez výsledků) a na nové stránce 404 (`app/not-found.tsx`, `app/(app)/not-found.tsx`; dřív černý text na tmavém pozadí).
+- **Tmavý režim a přístupnost:** prošel jsem všechny stránky z menu ve světlém i tmavém režimu. axe-core 4.10 (WCAG 2.1 A + AA) je bez nálezů na: Dashboard, Kalendář, Aktivita, Oslovení + detail, Email marketing, Klienti + detail, Podklady, Zpětná vazba, Backlog, Domény, Fakturace + detail + nová, Náklady, Moje fakturace (404), Nastavení + Uživatelé, Fakturační údaje, Promo kódy, Archiv, Profil, a s otevřeným ⌘K i náhledem. Opravy:
+  - `--muted-foreground` světle `#656C79` místo `#6B7280` (README): šedý text na ploše `#F4F7F6` měl 4,48:1, teď 4,9:1. Stejně popisky sekcí v menu, verze a placeholder hledání (dřív 2,1 až 3,1:1). Šedé texty s průhledností (`/70`, `/80`) jsou plné.
+  - Dashboard: řádky přehledu jsou platný seznam (`dt`/`dd` přímo v řádku, odkaz roztažený přes řádek).
+  - Backlog: menu „Přesunout“ leží vedle přetahovatelné karty, ne v ní (tlačítko v tlačítku). Datum na kartě se nezalamuje.
+  - Popisky u výběrů bez textu: Odběratel (faktura), Kategorie (oslovení), Obchodní vlastník (klient), Role (Uživatelé), Typ a zaškrtávátka (Archiv), Vzhled a výchozí stránka a e-mail (Profil).
+  - Boční panel: na obrazovce nižší než 940 px se mřížka v rohu skryje (ležela pod položkami menu).
+
+### Odchylky a co zbývá
+
+- **Toast s „Vrátit“** jsem na screenshotu ukázal na kopírování e-mailu, ne na archivaci: archivace by zapsala do Firestore. Vzhled i umístění akce jsou stejné.
+- **Zkratky F / K / O** jsou se Shiftem (viz výše).
+- **Domény** nemají detail, proto jejich tabulka zkratky J/K/Enter nemá. Řádek domény dál jen odkazuje na web.
+- **Nastavení** jako karty z `CorePrazdne` už bylo; Kalendář a E-maily z předlohy jako samostatné karty Nastavení nejsou (jsou v Kalendáři a Email marketingu).
+- **Hotovo, bod 6** (screenshoty v `spec/design/core/hotovo/`, záznam v CHANGELOGu): screenshoty fáze 4 jsem nakopíroval do `spec/design/core/hotovo/faze-4/` (složka `spec/design/` se necommituje). CHANGELOG vzniká z `[changelog]` commitů.
