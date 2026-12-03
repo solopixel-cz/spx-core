@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -20,6 +19,9 @@ import {
   Plus,
   Eye,
   Copy,
+  ArrowRight,
+  KanbanSquare,
+  Repeat,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { cardPreviewUrl } from "@/lib/card-hosts";
@@ -58,6 +60,12 @@ import { HUB_FEATURES, type HubFeature, type HubFeatures } from "@/lib/hub-featu
 import { ticketStatusLabels, ticketTypeLabels } from "@/lib/ticket-labels";
 import { greetingName } from "@/lib/marketing/personalize";
 import { SendEmailDialog } from "./send-email-dialog";
+import { StatusBadge } from "@/components/status-badge";
+import { clientStatus, invoiceStatus, ticketPriority, type StatusColor } from "@/lib/status";
+import { KpiCard, KpiGrid } from "@/components/kpi-card";
+import { formatAmount, formatInvoiceDate } from "@/components/invoices/invoice-ui";
+import { discountStatus } from "@/lib/discount";
+import { subscriptionLabel } from "@/lib/plans";
 
 interface ClientData {
   id: string;
@@ -125,26 +133,11 @@ interface InvoiceData {
   status: string;
 }
 
-const statusLabels: Record<string, string> = {
-  onboarding: "Onboarding",
-  active: "Aktivní",
-  paused: "Pozastavený",
-  churned: "Odešlý",
+const hubBadge: Record<string, { label: string; color: StatusColor }> = {
+  in: { label: "V HUB", color: "green" },
+  invited: { label: "Pozván do HUB", color: "gray" },
 };
 
-const statusVariants: Record<string, "default" | "secondary" | "outline" | "destructive"> = {
-  onboarding: "outline",
-  active: "default",
-  paused: "secondary",
-  churned: "destructive",
-};
-
-const priorityLabels: Record<string, string> = {
-  low: "Nízká",
-  medium: "Střední",
-  high: "Vysoká",
-  urgent: "Urgentní",
-};
 
 function getInitials(name: string): string {
   const parts = name.split(" ").filter(Boolean);
@@ -161,16 +154,6 @@ function hubFeatureCount(features: HubFeatures): string {
   return `${n} ${n === 1 ? "funkce" : n < 5 ? "funkce" : "funkcí"}`;
 }
 
-/** Pojmenovaná skupina chipů v hlavičce klienta. */
-function ChipGroup({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="min-w-0 space-y-2">
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <div className="flex flex-wrap gap-2">{children}</div>
-    </div>
-  );
-}
-
 /** Expirace domény za názvem v čipu („· do 12. 3. 2027"), naléhavá červeně. */
 function DomainExpiry({ domain }: { domain?: DomainData }) {
   if (!domain?.renewalAt) return null;
@@ -178,7 +161,7 @@ function DomainExpiry({ domain }: { domain?: DomainData }) {
   const alert = !domain.autoRenew && (s.level === "urgent" || s.level === "overdue");
   return (
     <span
-      className={cn("text-muted-foreground", alert && "text-red-600 dark:text-red-400")}
+      className={cn("text-muted-foreground", alert && "text-st-red-fg")}
       suppressHydrationWarning
     >
       {" · "}
@@ -189,6 +172,10 @@ function DomainExpiry({ domain }: { domain?: DomainData }) {
   );
 }
 
+const contactChipClass =
+  "inline-flex max-w-full items-center gap-1.5 rounded-full border bg-card px-3 py-1 text-[13px] font-semibold transition-colors duration-150 hover:border-foreground/40 [&_svg]:size-3.5 [&_svg]:shrink-0 [&_svg]:text-muted-foreground";
+
+/** Kontaktní čip: s odkazem (mailto/tel/web) je klikatelný. */
 function ContactChip({
   href,
   icon,
@@ -198,8 +185,6 @@ function ContactChip({
   icon: React.ReactNode;
   children: React.ReactNode;
 }) {
-  const base =
-    "inline-flex max-w-full items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-sm";
   if (href) {
     const external = href.startsWith("http");
     return (
@@ -207,10 +192,7 @@ function ContactChip({
         href={href}
         target={external ? "_blank" : undefined}
         rel={external ? "noopener noreferrer" : undefined}
-        className={cn(
-          base,
-          "transition-all hover:border-primary/40 hover:text-primary active:scale-[0.98]"
-        )}
+        className={contactChipClass}
       >
         {icon}
         <span className="min-w-0 truncate">{children}</span>
@@ -218,47 +200,31 @@ function ContactChip({
     );
   }
   return (
-    <span className={cn(base, "text-muted-foreground")}>
+    <span className={cn(contactChipClass, "text-muted-foreground")}>
       {icon}
       <span className="min-w-0 truncate">{children}</span>
     </span>
   );
 }
 
-/** Přehledová dlaždice — tapnutí přepne na příslušnou záložku. */
-function StatTile({
-  label,
-  value,
-  hint,
-  alert,
-  onClick,
-}: {
-  label: string;
-  value: React.ReactNode;
-  hint?: string;
-  alert?: boolean;
-  onClick: () => void;
-}) {
+/** KPI karta jako tlačítko: tapnutí přepne na záložku. */
+function KpiButton({ onClick, delay, children }: { onClick: () => void; delay: number; children: React.ReactNode }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className="min-w-0 rounded-2xl border bg-card p-4 text-left shadow-xs transition-all hover:border-primary/40 active:scale-[0.98]"
+      style={{ "--delay": `${delay}ms` } as React.CSSProperties}
+      className="animate-rise min-w-0 rounded-2xl text-left outline-none transition-transform duration-150 hover:-translate-y-0.5 focus-visible:ring-4 focus-visible:ring-ring/35 [&>div]:h-full"
     >
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p
-        className={cn(
-          "mt-1 font-heading text-2xl font-bold tabular-nums",
-          alert && "text-destructive"
-        )}
-      >
-        {value}
-      </p>
-      {hint && (
-        <p className="mt-0.5 truncate text-xs text-muted-foreground">{hint}</p>
-      )}
+      {children}
     </button>
   );
+}
+
+/** Počet za názvem záložky. */
+function TabCount({ n }: { n: number }) {
+  if (!n) return null;
+  return <span className="text-muted-foreground tabular-nums">{n}</span>;
 }
 
 export function ClientDetailClient({
@@ -386,147 +352,221 @@ export function ClientDetailClient({
     }
   }
 
+  // KPI Předplatné: měsíční částka běžících předplatných (po slevě, jak se fakturuje).
+  const billedSubs = subscriptions.filter((s) => s.status !== "cancelled" && !s.internal);
+  const monthlyTotal = billedSubs.reduce((sum, s) => {
+    const promo = discountStatus(s);
+    const discounted = !!s.discountPercent && promo?.kind !== "expired";
+    return sum + (discounted ? Math.round(s.priceMonthly * (1 - s.discountPercent! / 100)) : s.priceMonthly);
+  }, 0);
+  const subsHint =
+    billedSubs.length === 0
+      ? "bez předplatného"
+      : billedSubs.length === 1
+        ? `${subscriptionLabel(billedSubs[0])} · ${billedSubs[0].billingCycle === "yearly" ? "ročně" : "měsíčně"}`
+        : `${billedSubs.length} předplatná · měsíčně`;
+  const recentInvoices = [...invoices]
+    .sort((a, b) => (b.issuedAt ?? "").localeCompare(a.issuedAt ?? ""))
+    .slice(0, 3);
+  const domainCount = domains.length + instances.filter((i) => !domains.some((d) => d.name === i.domain)).length;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <Breadcrumbs
         backHref="/clients"
         items={[{ label: "Klienti", href: "/clients" }, { label: client.name }]}
+        className="animate-rise"
       />
 
       {/* Archived banner */}
       {isArchived && (
-        <div className="flex items-center justify-between rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950">
+        <div className="flex items-center justify-between rounded-2xl bg-[var(--st-yellow-bg)] p-4 text-[var(--st-yellow-fg)]">
           <div>
-            <p className="text-sm font-medium text-amber-800 dark:text-amber-300">Archivováno</p>
-            <p className="text-xs text-amber-700 dark:text-amber-400">
+            <p className="text-sm font-bold">Archivováno</p>
+            <p className="text-xs">
               {client.deletedAt ? new Date(client.deletedAt).toLocaleDateString("cs-CZ") : ""}
             </p>
           </div>
           {isAdminOrMember && (
             <Button variant="outline" size="sm" onClick={handleRestore} disabled={acting}>
-              {acting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RotateCcw className="mr-2 h-4 w-4" />}
+              {acting ? <Loader2 className="animate-spin" /> : <RotateCcw />}
               Obnovit
             </Button>
           )}
         </div>
       )}
 
-      {/* Hero — vše důležité na první pohled */}
-      <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6">
-        <div className="flex items-center gap-3 md:gap-4">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/10 font-heading text-lg font-bold text-primary md:size-14 md:text-xl">
-            {isCompany ? <Building2 className="h-6 w-6" /> : getInitials(client.name)}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 className="text-2xl font-bold tracking-tight md:text-3xl">
-                {client.name}
-              </h1>
-              <Badge variant={statusVariants[client.status] ?? "secondary"}>
-                {statusLabels[client.status] ?? client.status}
-              </Badge>
-              {client.hubLastSignInAt ? (
-                <Badge className="border-transparent bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
-                  <UserCheck className="h-3 w-3" />
-                  V HUB
-                </Badge>
-              ) : (
-                client.hubInvitedAt && (
-                  <Badge variant="outline">
-                    <UserPlus className="h-3 w-3" />
-                    Pozván do HUB
-                  </Badge>
-                )
-              )}
+      {/* Hlavička: avatar, jméno, stav, kontakty jako čipy, akce vpravo */}
+      <div className="animate-rise rounded-2xl border bg-card p-5 [--delay:40ms]">
+        <div className="flex flex-col gap-4 xl:flex-row xl:items-center">
+          <div className="flex min-w-0 flex-1 items-start gap-4">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-[18px] bg-mint-soft font-heading text-xl font-extrabold text-teal md:size-16 md:text-[22px]">
+              {isCompany ? <Building2 className="size-7" /> : getInitials(client.name)}
             </div>
-            {isCompany ? (
-              <p className="mt-0.5 text-sm text-muted-foreground md:text-base">
-                Firma{client.contactName ? ` · kontakt: ${client.contactName}` : ""}
-              </p>
-            ) : (
-              client.company && (
-                <p className="mt-0.5 text-sm text-muted-foreground md:text-base">
-                  {client.company}
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+                <h1 className="font-heading text-2xl leading-[1.1] font-extrabold tracking-[-0.8px] md:text-[28px]">
+                  {client.name}
+                </h1>
+                <StatusBadge map={clientStatus} value={client.status} />
+                {client.hubLastSignInAt ? (
+                  <StatusBadge map={hubBadge} value="in" />
+                ) : (
+                  client.hubInvitedAt && <StatusBadge map={hubBadge} value="invited" />
+                )}
+              </div>
+              {(isCompany || client.company) && (
+                <p className="mt-0.5 text-sm text-muted-foreground">
+                  {isCompany ? `Firma${client.contactName ? ` · kontakt: ${client.contactName}` : ""}` : client.company}
                 </p>
-              )
-            )}
-          </div>
-        </div>
+              )}
 
-        {/* Kontakt vs. online přítomnost — na mobilu rovnou volat / psát / otevřít vizitku */}
-        <div className="mt-4 grid gap-4 border-t pt-4 sm:grid-cols-2">
-          <ChipGroup label="Kontakt">
-            <ContactChip
-              href={`mailto:${client.email}`}
-              icon={<Mail className="h-3.5 w-3.5 shrink-0" />}
-            >
-              {client.email}
-            </ContactChip>
-            {client.phone && (
-              <ContactChip
-                href={`tel:${client.phone.replace(/\s/g, "")}`}
-                icon={<Phone className="h-3.5 w-3.5 shrink-0" />}
-              >
-                {client.phone}
-              </ContactChip>
-            )}
-          </ChipGroup>
-
-          {(instances.length > 0 || domains.length > 0 || client.hubInvitedAt) && (
-            <ChipGroup label="Vizitka a web">
-              {instances.map((inst) => (
-                <ContactChip
-                  key={inst.id}
-                  href={inst.deployUrl || `https://${inst.domain}`}
-                  icon={
-                    inst.type === "card" ? (
-                      <IdCard className="h-3.5 w-3.5 shrink-0" />
-                    ) : (
-                      <Globe className="h-3.5 w-3.5 shrink-0" />
-                    )
-                  }
-                >
-                  {inst.domain}
-                  <DomainExpiry domain={domains.find((d) => d.name === inst.domain)} />
+              {/* Kontakty a online přítomnost: na mobilu rovnou volat / psát / otevřít */}
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <ContactChip href={`mailto:${client.email}`} icon={<Mail />}>
+                  {client.email}
                 </ContactChip>
-              ))}
-              {domains
-                .filter((d) => !instances.some((i) => i.domain === d.name))
-                .map((d) => (
+                {client.phone && (
+                  <ContactChip href={`tel:${client.phone.replace(/\s/g, "")}`} icon={<Phone />}>
+                    {client.phone}
+                  </ContactChip>
+                )}
+                {instances.map((inst) => (
                   <ContactChip
-                    key={d.id}
-                    href={domainHref(d.name)}
-                    icon={<Link2 className="h-3.5 w-3.5 shrink-0" />}
+                    key={inst.id}
+                    href={inst.deployUrl || `https://${inst.domain}`}
+                    icon={inst.type === "card" ? <IdCard /> : <Globe />}
                   >
-                    {d.name}
-                    <DomainExpiry domain={d} />
+                    {inst.domain}
+                    <DomainExpiry domain={domains.find((d) => d.name === inst.domain)} />
                   </ContactChip>
                 ))}
-              {/* Funkce HUBu se spravují v záložce Služby, tady jen souhrn. */}
-              {(client.hubInvitedAt || hasHubService) && (
-                <button
-                  type="button"
-                  onClick={() => setTab("instance")}
-                  className="inline-flex max-w-full items-center gap-1.5 rounded-full border bg-background px-3 py-1.5 text-sm transition-all hover:border-primary/40 hover:text-primary active:scale-[0.98]"
+                {domains
+                  .filter((d) => !instances.some((i) => i.domain === d.name))
+                  .map((d) => (
+                    <ContactChip key={d.id} href={domainHref(d.name)} icon={<Link2 />}>
+                      {d.name}
+                      <DomainExpiry domain={d} />
+                    </ContactChip>
+                  ))}
+                {/* Funkce HUBu se spravují v záložce Služby, tady jen souhrn. */}
+                {(client.hubInvitedAt || hasHubService) && (
+                  <button type="button" onClick={() => setTab("instance")} className={contactChipClass}>
+                    <UserCheck />
+                    <span className="min-w-0 truncate">HUB · {hubFeatureCount(client.hubFeatures)}</span>
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+
+          {/* Akce: každá vede na vlastní routu (žádné modály) */}
+          <div className="flex flex-wrap items-center gap-2 xl:justify-end">
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`${base}/edit`} />}>
+              <Pencil />
+              Upravit
+            </Button>
+            {previewSlugs.map((slug) => (
+              <div key={slug} className="flex items-center">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="rounded-r-none"
+                  nativeButton={false}
+                  render={<a href={cardPreviewUrl(slug)} target="_blank" rel="noopener noreferrer" />}
                 >
-                  <UserCheck className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 truncate">
-                    HUB · {hubFeatureCount(client.hubFeatures)}
-                  </span>
-                </button>
-              )}
-            </ChipGroup>
-          )}
+                  <Eye />
+                  {previewSlugs.length > 1 ? `Náhled ${slug}` : "Náhled vizitky"}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="-ml-px rounded-l-none pr-3 pl-2.5"
+                  onClick={() => copyPreview(slug)}
+                  aria-label="Kopírovat odkaz na náhled"
+                  title="Kopírovat odkaz pro klienta"
+                >
+                  <Copy />
+                </Button>
+              </div>
+            ))}
+            {/* Všechno, co odchází klientovi e-mailem, v jednom menu */}
+            {client.email && !isArchived && (showCardActions || hasHubService || isAdminOrMember) && (
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
+                  <Send />
+                  Odeslat klientovi
+                  <ChevronDown className="text-muted-foreground" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="min-w-56">
+                  {(showCardActions || hasCard) && (
+                    <DropdownMenuGroup>
+                      <DropdownMenuLabel>Vizitka</DropdownMenuLabel>
+                      {showCardActions && (
+                        <DropdownMenuItem onClick={() => router.push(`${base}/send/form`)}>
+                          <FileText />
+                          Formulář podkladů
+                        </DropdownMenuItem>
+                      )}
+                      {hasCard && (
+                        <DropdownMenuItem onClick={() => router.push(`${base}/send/deliver`)}>
+                          <Send />
+                          Předat vizitku
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuGroup>
+                  )}
+                  {hasHubService && (
+                    <>
+                      {(showCardActions || hasCard) && <DropdownMenuSeparator />}
+                      <DropdownMenuGroup>
+                        <DropdownMenuLabel>SoloPixel HUB</DropdownMenuLabel>
+                        <DropdownMenuItem onClick={() => router.push(`${base}/send/hub`)}>
+                          <UserPlus />
+                          {client.hubInvitedAt ? "Poslat pozvánku znovu" : "Pozvat do HUB"}
+                        </DropdownMenuItem>
+                      </DropdownMenuGroup>
+                    </>
+                  )}
+                  {isAdminOrMember && (
+                    <>
+                      {(showCardActions || hasCard || hasHubService) && <DropdownMenuSeparator />}
+                      <DropdownMenuItem onClick={() => setSendEmailOpen(true)}>
+                        <Mail />
+                        Poslat e-mail ze šablony
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            )}
+            {isAdminOrMember && client.email && !isArchived && (
+              <SendEmailDialog
+                open={sendEmailOpen}
+                onOpenChange={setSendEmailOpen}
+                clientId={client.id}
+                clientEmail={client.email}
+                defaultGreeting={greetingName(client)}
+                defaultLink={instances.find((i) => i.deployUrl)?.deployUrl ?? ""}
+              />
+            )}
+            {!isSales && !isArchived && (
+              <Button nativeButton={false} render={<Link href={`/invoices/new?clientId=${client.id}`} />}>
+                <Plus />
+                Faktura
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* Připomínka obnovení domény — nejnaléhavější napřed, tapnutí na záložku Domény */}
+        {/* Připomínka obnovení domény: nejnaléhavější napřed, tapnutí na záložku Domény */}
         {domainAlerts.length > 0 && (
           <button
             type="button"
             onClick={() => setTab("domeny")}
-            className="mt-3 flex w-full items-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-left text-sm text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-300 dark:hover:bg-amber-900"
+            className="mt-4 flex w-full items-center gap-2 rounded-xl bg-[var(--st-yellow-bg)] px-3.5 py-2.5 text-left text-sm font-semibold text-[var(--st-yellow-fg)] transition-opacity hover:opacity-90"
           >
-            <AlertTriangle className="h-4 w-4 shrink-0" />
+            <AlertTriangle className="size-4 shrink-0" />
             <span className="min-w-0 flex-1 truncate">
               {domainAlerts.length === 1
                 ? `Obnovit doménu ${domainAlerts[0].d.name}, ${renewalLabel(domainAlerts[0].s)}`
@@ -534,223 +574,56 @@ export function ClientDetailClient({
             </span>
           </button>
         )}
-
-        {/* Akce: každá vede na vlastní routu (žádné modály) */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
-          <Button
-            variant="outline"
-            size="sm"
-            className="border-primary text-primary hover:bg-primary/10 hover:text-primary dark:border-primary dark:hover:bg-primary/15"
-            nativeButton={false}
-            render={<Link href={`${base}/edit`} />}
-          >
-            <Pencil className="mr-2 h-4 w-4" />
-            Upravit
-          </Button>
-          {previewSlugs.map((slug) => (
-            <div key={slug} className="flex items-center">
-              <Button
-                variant="outline"
-                size="sm"
-                className="rounded-r-none"
-                nativeButton={false}
-                render={<a href={cardPreviewUrl(slug)} target="_blank" rel="noopener noreferrer" />}
-              >
-                <Eye className="mr-2 h-4 w-4" />
-                {previewSlugs.length > 1 ? `Náhled ${slug}` : "Náhled vizitky"}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="-ml-px rounded-l-none px-2"
-                onClick={() => copyPreview(slug)}
-                aria-label="Kopírovat odkaz na náhled"
-                title="Kopírovat odkaz pro klienta"
-              >
-                <Copy className="h-4 w-4" />
-              </Button>
-            </div>
-          ))}
-          {/* Všechno, co odchází klientovi e-mailem, v jednom menu */}
-          {client.email && !isArchived && (showCardActions || hasHubService || isAdminOrMember) && (
-            <DropdownMenu>
-              <DropdownMenuTrigger render={<Button variant="outline" size="sm" />}>
-                <Send className="mr-2 h-4 w-4" />
-                Odeslat klientovi
-                <ChevronDown className="ml-1 h-4 w-4 text-muted-foreground" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" className="min-w-56">
-                {(showCardActions || hasCard) && (
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel>Vizitka</DropdownMenuLabel>
-                    {showCardActions && (
-                      <DropdownMenuItem onClick={() => router.push(`${base}/send/form`)}>
-                        <FileText className="mr-2 h-4 w-4" />
-                        Formulář podkladů
-                      </DropdownMenuItem>
-                    )}
-                    {hasCard && (
-                      <DropdownMenuItem onClick={() => router.push(`${base}/send/deliver`)}>
-                        <Send className="mr-2 h-4 w-4" />
-                        Předat vizitku
-                      </DropdownMenuItem>
-                    )}
-                  </DropdownMenuGroup>
-                )}
-                {hasHubService && (
-                  <>
-                    {(showCardActions || hasCard) && <DropdownMenuSeparator />}
-                    <DropdownMenuGroup>
-                      <DropdownMenuLabel>SoloPixel HUB</DropdownMenuLabel>
-                      <DropdownMenuItem onClick={() => router.push(`${base}/send/hub`)}>
-                        <UserPlus className="mr-2 h-4 w-4" />
-                        {client.hubInvitedAt ? "Poslat pozvánku znovu" : "Pozvat do HUB"}
-                      </DropdownMenuItem>
-                    </DropdownMenuGroup>
-                  </>
-                )}
-                {isAdminOrMember && (
-                  <>
-                    {(showCardActions || hasCard || hasHubService) && <DropdownMenuSeparator />}
-                    <DropdownMenuItem onClick={() => setSendEmailOpen(true)}>
-                      <Mail className="mr-2 h-4 w-4" />
-                      Poslat e-mail ze šablony
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
-          {isAdminOrMember && client.email && !isArchived && (
-            <SendEmailDialog
-              open={sendEmailOpen}
-              onOpenChange={setSendEmailOpen}
-              clientId={client.id}
-              clientEmail={client.email}
-              defaultGreeting={greetingName(client)}
-              defaultLink={instances.find((i) => i.deployUrl)?.deployUrl ?? ""}
-            />
-          )}
-          {isAdminOrMember && !isArchived && (
-            <ConfirmButton
-              variant="ghost"
-              question="Archivovat i služby a tickety a zrušit předplatné?"
-              confirmLabel="Archivovat"
-              confirmPhrase={client.name}
-              onConfirm={handleArchive}
-              disabled={acting}
-              className="ml-auto text-amber-600 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300"
-            >
-              {acting ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : (
-                <Archive className="mr-2 h-4 w-4" />
-              )}
-              Archivovat
-            </ConfirmButton>
-          )}
-        </div>
       </div>
 
-      {/* Přehledové dlaždice — tapnutí přepne na záložku */}
-      <div className={`grid grid-cols-2 gap-3 ${isSales ? "" : "md:grid-cols-3"}`}>
-        <StatTile
-          label="Služby"
-          value={instances.length + liveProjects.length}
-          hint={
-            openProjects.length > 0
-              ? `Rozpracované zakázky: ${openProjects.length}`
-              : (primaryInstance?.domain ?? (liveProjects.length > 0 ? "Jen zakázky" : "Žádná služba"))
-          }
-          onClick={() => setTab("instance")}
-        />
+      {/* KPI: tapnutí přepne na záložku */}
+      <KpiGrid className={isSales ? "xl:grid-cols-2" : undefined}>
         {!isSales && (
-          <StatTile
-            label="Faktury"
-            value={unpaidInvoices}
-            hint={
-              overdueInvoices > 0
-                ? `${overdueInvoices} po splatnosti`
-                : "nezaplacené"
-            }
-            alert={overdueInvoices > 0}
-            onClick={() => setTab("faktury")}
-          />
+          <KpiButton onClick={() => setTab("prehled")} delay={80}>
+            <KpiCard icon={Repeat} label="Předplatné" value={formatAmount(monthlyTotal)} sub={subsHint} />
+          </KpiButton>
         )}
-        <StatTile
-          label="Tickety"
-          value={openTickets}
-          hint="otevřené"
-          onClick={() => setTab("tickety")}
-        />
-      </div>
+        {!isSales && (
+          <KpiButton onClick={() => setTab("faktury")} delay={120}>
+            <KpiCard
+              icon={FileText}
+              label="Faktury"
+              tone={overdueInvoices > 0 ? "alert" : "default"}
+              value={unpaidInvoices}
+              sub={overdueInvoices > 0 ? `${overdueInvoices} po splatnosti` : "nezaplacené"}
+            />
+          </KpiButton>
+        )}
+        <KpiButton onClick={() => setTab("tickety")} delay={160}>
+          <KpiCard icon={KanbanSquare} label="Tickety" value={openTickets} sub="otevřené" />
+        </KpiButton>
+        <KpiButton onClick={() => setTab("instance")} delay={200}>
+          <KpiCard
+            icon={IdCard}
+            label="Služby"
+            value={instances.length + liveProjects.length}
+            sub={
+              openProjects.length > 0
+                ? `Rozpracované zakázky: ${openProjects.length}`
+                : (primaryInstance?.domain ?? (liveProjects.length > 0 ? "Jen zakázky" : "Žádná služba"))
+            }
+          />
+        </KpiButton>
+      </KpiGrid>
 
-      {/* Tabs */}
+      {/* Záložky s počty */}
       <Tabs value={tab} onValueChange={(v) => setTab(v as string)}>
         <TabsList>
           <TabsTrigger value="prehled">Přehled</TabsTrigger>
-          <TabsTrigger value="instance">Služby</TabsTrigger>
-          <TabsTrigger value="domeny">Domény</TabsTrigger>
-          {!isSales && <TabsTrigger value="faktury">Faktury</TabsTrigger>}
-          <TabsTrigger value="tickety">Tickety</TabsTrigger>
+          <TabsTrigger value="instance">Služby<TabCount n={instances.length + liveProjects.length} /></TabsTrigger>
+          <TabsTrigger value="domeny">Domény<TabCount n={domainCount} /></TabsTrigger>
+          {!isSales && <TabsTrigger value="faktury">Faktury<TabCount n={invoices.length} /></TabsTrigger>}
+          <TabsTrigger value="tickety">Tickety<TabCount n={openTickets} /></TabsTrigger>
           <TabsTrigger value="aktivita">Aktivita</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="prehled" className="mt-5 space-y-4 md:mt-6">
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="rounded-2xl border bg-card p-4 shadow-xs">
-              <h3 className="font-semibold">Kontakty</h3>
-              <dl className="mt-2 space-y-1 text-sm">
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">E-mail</dt>
-                  <dd>{client.email}</dd>
-                </div>
-                {client.phone && (
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">Telefon</dt>
-                    <dd>{client.phone}</dd>
-                  </div>
-                )}
-                {client.ico && (
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">IČO</dt>
-                    <dd className="text-right">
-                      {client.ico}
-                      {client.icoFromSubmission && (
-                        <span className="block text-xs text-muted-foreground">z podkladů, ke klientovi neuloženo</span>
-                      )}
-                    </dd>
-                  </div>
-                )}
-                {client.dic && (
-                  <div className="flex justify-between">
-                    <dt className="text-muted-foreground">DIČ</dt>
-                    <dd>{client.dic}</dd>
-                  </div>
-                )}
-                {(client.billingStreet || client.billingCity) && (
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">Fakturační adresa</dt>
-                    <dd className="text-right">
-                      {[
-                        client.billingStreet,
-                        [client.billingZip, client.billingCity]
-                          .filter(Boolean)
-                          .join(" "),
-                      ]
-                        .filter(Boolean)
-                        .join(", ")}
-                    </dd>
-                  </div>
-                )}
-                {hasCard && (
-                <div className="flex justify-between">
-                  <dt className="text-muted-foreground">Advisor Slug</dt>
-                  <dd>{client.advisorSlug || "—"}</dd>
-                </div>
-                )}
-              </dl>
-            </div>
+        <TabsContent value="prehled" className="mt-4 space-y-4">
+          <div className="grid items-start gap-4 lg:grid-cols-2">
             {!isSales && (
               <SubscriptionCard
                 clientId={client.id}
@@ -758,13 +631,102 @@ export function ClientDetailClient({
                 instances={instances.map((i) => ({ id: i.id, type: i.type, domain: i.domain }))}
               />
             )}
+            {!isSales && (
+              <div className="rounded-2xl border bg-card p-5">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h2 className="font-heading text-lg font-extrabold tracking-[-0.3px]">Poslední faktury</h2>
+                  {invoices.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setTab("faktury")}
+                      className="inline-flex items-center gap-1 text-sm font-bold text-teal hover:underline"
+                    >
+                      Všechny <ArrowRight className="size-3.5" />
+                    </button>
+                  )}
+                </div>
+                {recentInvoices.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Zatím žádná faktura</p>
+                ) : (
+                  <ul>
+                    {recentInvoices.map((inv) => (
+                      <li key={inv.id} className="border-b last:border-b-0">
+                        <Link
+                          href={`/invoices/${inv.id}`}
+                          className="-mx-2 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-4 rounded-xl px-2 py-3 text-sm transition-colors duration-150 hover:bg-hover sm:grid-cols-[minmax(0,1fr)_100px_100px_auto]"
+                        >
+                          <span className="truncate font-bold tabular-nums">{inv.number}</span>
+                          <span className="text-right font-semibold tabular-nums">{formatAmount(inv.amount)}</span>
+                          <span className="hidden text-muted-foreground tabular-nums sm:block">{formatInvoiceDate(inv.issuedAt)}</span>
+                          <StatusBadge map={invoiceStatus} value={inv.status} />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            )}
+            <div className="rounded-2xl border bg-card p-5">
+              <h2 className="mb-3 font-heading text-lg font-extrabold tracking-[-0.3px]">Kontakty</h2>
+              <dl className="grid grid-cols-[130px_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm [&_dd]:min-w-0 [&_dd]:font-semibold [&_dt]:text-muted-foreground">
+                <dt>E-mail</dt>
+                <dd className="truncate">{client.email}</dd>
+                {client.phone && (
+                  <>
+                    <dt>Telefon</dt>
+                    <dd className="tabular-nums">{client.phone}</dd>
+                  </>
+                )}
+                {client.ico && (
+                  <>
+                    <dt>IČO</dt>
+                    <dd className="tabular-nums">
+                      {client.ico}
+                      {client.icoFromSubmission && (
+                        <span className="block text-xs font-normal text-muted-foreground">z podkladů, ke klientovi neuloženo</span>
+                      )}
+                    </dd>
+                  </>
+                )}
+                {client.dic && (
+                  <>
+                    <dt>DIČ</dt>
+                    <dd className="tabular-nums">{client.dic}</dd>
+                  </>
+                )}
+                {(client.billingStreet || client.billingCity) && (
+                  <>
+                    <dt>Fakturační adresa</dt>
+                    <dd>
+                      {[client.billingStreet, [client.billingZip, client.billingCity].filter(Boolean).join(" ")]
+                        .filter(Boolean)
+                        .join(", ")}
+                    </dd>
+                  </>
+                )}
+                {hasCard && (
+                  <>
+                    <dt>Advisor Slug</dt>
+                    <dd className="truncate">{client.advisorSlug || "—"}</dd>
+                  </>
+                )}
+                <dt>HUB</dt>
+                <dd>
+                  {client.hubLastSignInAt
+                    ? `aktivní, naposledy ${new Date(client.hubLastSignInAt).toLocaleDateString("cs-CZ")}`
+                    : client.hubInvitedAt
+                      ? `pozván ${new Date(client.hubInvitedAt).toLocaleDateString("cs-CZ")}`
+                      : "nepozván"}
+                </dd>
+              </dl>
+            </div>
             {!isSales && salesUsers.length > 0 && (
-              <div className="rounded-2xl border bg-card p-4 shadow-xs">
-                <h3 className="font-semibold">Obchodní vlastník</h3>
-                <p className="mt-1 text-xs text-muted-foreground">Obchodník, který má klienta na starosti.</p>
+              <div className="rounded-2xl border bg-card p-5">
+                <h2 className="font-heading text-lg font-extrabold tracking-[-0.3px]">Obchodní vlastník</h2>
+                <p className="mt-0.5 text-[13.5px] text-muted-foreground">Obchodník, který má klienta na starosti.</p>
                 <Select
                   items={{
-                    none: "— Bez vlastníka —",
+                    none: "Bez vlastníka",
                     ...Object.fromEntries(
                       salesUsers.map((u) => [u.id, u.displayName])
                     ),
@@ -790,12 +752,12 @@ export function ClientDetailClient({
                     }
                   }}
                 >
-                  <SelectTrigger className="mt-2">
-                    {savingOwner && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                  <SelectTrigger className="mt-3 w-full" aria-label="Obchodní vlastník">
+                    {savingOwner && <Loader2 className="animate-spin" />}
                     <SelectValue placeholder="Vyberte obchodníka" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="none">— Bez vlastníka —</SelectItem>
+                    <SelectItem value="none">Bez vlastníka</SelectItem>
                     {salesUsers.map((u) => (
                       <SelectItem key={u.id} value={u.id}>{u.displayName}</SelectItem>
                     ))}
@@ -805,14 +767,31 @@ export function ClientDetailClient({
             )}
           </div>
           {client.notes && (
-            <div className="rounded-2xl border bg-card p-4 shadow-xs md:col-span-2">
-              <h3 className="font-semibold">Poznámky</h3>
+            <div className="rounded-2xl border bg-card p-5">
+              <h2 className="font-heading text-lg font-extrabold tracking-[-0.3px]">Poznámky</h2>
               <p className="mt-2 text-sm whitespace-pre-wrap">{client.notes}</p>
+            </div>
+          )}
+          {isAdminOrMember && !isArchived && (
+            <div className="flex justify-end">
+              <ConfirmButton
+                variant="ghost"
+                size="sm"
+                question="Archivovat i služby a tickety a zrušit předplatné?"
+                confirmLabel="Archivovat"
+                confirmPhrase={client.name}
+                onConfirm={handleArchive}
+                disabled={acting}
+                className="text-muted-foreground"
+              >
+                {acting ? <Loader2 className="animate-spin" /> : <Archive />}
+                Archivovat
+              </ConfirmButton>
             </div>
           )}
         </TabsContent>
 
-        <TabsContent value="instance" className="mt-5 space-y-8 md:mt-6">
+        <TabsContent value="instance" className="mt-4 space-y-8">
           {(client.hubInvitedAt || hasHubService) && (
             <HubSection
               clientId={client.id}
@@ -831,7 +810,7 @@ export function ClientDetailClient({
           />
         </TabsContent>
 
-        <TabsContent value="domeny" className="mt-5 md:mt-6">
+        <TabsContent value="domeny" className="mt-4">
           <DomainsTab
             clientId={client.id}
             domains={domains}
@@ -840,7 +819,7 @@ export function ClientDetailClient({
         </TabsContent>
 
         {!isSales && (
-          <TabsContent value="faktury" className="mt-5 md:mt-6">
+          <TabsContent value="faktury" className="mt-4">
             <ClientInvoicesTab
               invoices={invoices}
               clientId={client.id}
@@ -849,7 +828,7 @@ export function ClientDetailClient({
           </TabsContent>
         )}
 
-        <TabsContent value="tickety" className="mt-5 space-y-4 md:mt-6">
+        <TabsContent value="tickety" className="mt-4 space-y-4">
           {!isArchived && (
             <div className="flex justify-end">
               <Button size="sm" nativeButton={false} render={<Link href={`/backlog/new?clientId=${client.id}`} />}>
@@ -866,21 +845,13 @@ export function ClientDetailClient({
                 <Link
                   key={t.id}
                   href={`/backlog/${t.id}?from=client`}
-                  className="block rounded-xl border bg-card p-3.5 shadow-xs transition-colors hover:border-primary/40"
+                  className="block rounded-2xl border bg-card px-4 py-3.5 transition-colors duration-150 hover:bg-hover"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-sm font-medium">
+                    <span className="min-w-0 truncate text-sm font-bold">
                       {t.title}
                     </span>
-                    <Badge
-                      variant={
-                        t.priority === "urgent" || t.priority === "high"
-                          ? "destructive"
-                          : "secondary"
-                      }
-                    >
-                      {priorityLabels[t.priority] ?? t.priority}
-                    </Badge>
+                    <StatusBadge map={ticketPriority} value={t.priority} />
                   </div>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span>{ticketTypeLabels[t.type] ?? t.type}</span>
@@ -897,7 +868,7 @@ export function ClientDetailClient({
           )}
         </TabsContent>
 
-        <TabsContent value="aktivita" className="mt-5 md:mt-6">
+        <TabsContent value="aktivita" className="mt-4">
           <ActivityTab
             entityType="client"
             entityId={client.id}

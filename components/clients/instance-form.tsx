@@ -81,6 +81,8 @@ export function InstanceForm({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<InstanceFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(instanceFormSchema),
     defaultValues: instance
       ? {
@@ -176,7 +178,7 @@ export function InstanceForm({
         </div>
         <div className="space-y-2">
           <Label htmlFor="domain">Doména *</Label>
-          <Input id="domain" {...register("domain")} />
+          <Input id="domain" aria-invalid={!!errors.domain} {...register("domain")} />
           {errors.domain && (
             <p className="text-sm text-destructive">
               {errors.domain.message}
@@ -208,7 +210,7 @@ export function InstanceForm({
           </div>
           <div className="space-y-2">
             <Label htmlFor="advisorSlug">Slug pro reference</Label>
-            <Input id="advisorSlug" {...register("advisorSlug")} />
+            <Input id="advisorSlug" aria-invalid={!!errors.advisorSlug} {...register("advisorSlug")} />
             <p className="text-xs text-muted-foreground">
               Jen když web sbírá reference v SoloPixel HUB. Bez slugu se Reference u webu nezaloží.
             </p>
@@ -217,7 +219,7 @@ export function InstanceForm({
       ) : (
         <div className="space-y-2">
           <Label htmlFor="advisorSlug">Slug *</Label>
-          <Input id="advisorSlug" {...register("advisorSlug")} />
+          <Input id="advisorSlug" aria-invalid={!!errors.advisorSlug} {...register("advisorSlug")} />
           {errors.advisorSlug && (
             <p className="text-sm text-destructive">
               {errors.advisorSlug.message}
@@ -253,7 +255,7 @@ export function InstanceForm({
           id="ga4PropertyId"
           inputMode="numeric"
           placeholder="např. 537771866"
-          {...register("ga4PropertyId")}
+          aria-invalid={!!errors.ga4PropertyId} {...register("ga4PropertyId")}
         />
         {errors.ga4PropertyId ? (
           <p className="text-sm text-destructive">

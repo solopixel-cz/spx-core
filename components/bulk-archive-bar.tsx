@@ -32,10 +32,15 @@ async function postArchive(action: "archive" | "restore", collection: string, id
   return { done: data.done ?? [], failed: data.failed ?? [] };
 }
 
+/** Tlačítko na navy liště hromadných akcí (průhledné, světlý okraj). */
+export const bulkButtonClass =
+  "h-9 rounded-full border border-white/16 bg-white/8 px-3.5 text-[13.5px] font-semibold text-white hover:border-white/40 hover:bg-white/12 aria-expanded:bg-white/12 [&_svg]:text-white/80";
+
 /**
- * Plovoucí lišta hromadné archivace nad seznamem. Zobrazí se, jakmile je
+ * Plovoucí navy lišta hromadných akcí dole uprostřed (README, Hromadné akce):
+ * „N vybraných“, akce stránky (`actions`), Archivovat a zavřít. Zobrazí se, jakmile je
  * něco vybráno. Potvrzení je inline (bez modálu); u vratné archivace nabídne
- * toast „Vrátit zpět". V režimu `restore` (tabulka archivu) nabízí obnovu.
+ * toast „Vrátit“. V režimu `restore` (tabulka archivu) nabízí obnovu.
  */
 export function BulkArchiveBar({
   collection,
@@ -46,6 +51,7 @@ export function BulkArchiveBar({
   mode = "archive",
   restoreNote,
   onDone,
+  actions,
 }: {
   collection: "clients" | "tickets" | "prospects";
   selection: RowSelection;
@@ -53,7 +59,7 @@ export function BulkArchiveBar({
   noun: Plural;
   /** Upozornění v potvrzení (např. kaskáda u klientů). */
   warning?: string;
-  /** Nabídnout „Vrátit zpět" v toastu. Vypnout, když archivace není plně vratná. */
+  /** Nabídnout „Vrátit“ v toastu. Vypnout, když archivace není plně vratná. */
   undoable?: boolean;
   /** `archive` = aktivní seznam, `restore` = tabulka archivu. */
   mode?: "archive" | "restore";
@@ -61,6 +67,8 @@ export function BulkArchiveBar({
   restoreNote?: string;
   /** Optimistické odebrání zpracovaných řádků z lokálního stavu. */
   onDone?: (ids: string[]) => void;
+  /** Další hromadné akce stránky (Změnit stav, Přiřadit…), vykreslí se před Archivovat. */
+  actions?: React.ReactNode;
 }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
@@ -82,7 +90,7 @@ export function BulkArchiveBar({
         toast.success(`Archivováno: ${done.length}`, {
           action: undoable
             ? {
-                label: "Vrátit zpět",
+                label: "Vrátit",
                 onClick: async () => {
                   try {
                     await postArchive("restore", collection, done);
@@ -132,38 +140,51 @@ export function BulkArchiveBar({
   }
 
   return (
-    <div className="sticky bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 flex justify-center">
-      <div className="flex max-w-full flex-wrap items-center gap-2 rounded-2xl border bg-popover px-3 py-2 text-sm shadow-lg">
+    <div className="pointer-events-none sticky bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] z-20 flex justify-center">
+      <div
+        role="toolbar"
+        aria-label="Hromadné akce"
+        className="pointer-events-auto flex max-w-full animate-toast-in flex-wrap items-center gap-2 rounded-2xl border border-[#1F2A3F] bg-navy py-2 pr-2 pl-4 text-sm text-white shadow-[0_22px_40px_-20px_rgba(11,17,33,0.6)]"
+      >
         {confirming ? (
           <>
-            <span className="px-1">
+            <span className="pr-1">
               Archivovat {count} {plural(count, noun)}?
-              {warning && <span className="block text-xs text-muted-foreground">{warning}</span>}
+              {warning && <span className="block text-xs text-white/60">{warning}</span>}
             </span>
-            <Button size="sm" variant="destructive" onClick={archive} disabled={busy}>
+            <Button size="sm" variant="mint" onClick={archive} disabled={busy}>
               {busy ? "Archivuji..." : "Potvrdit"}
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => setConfirming(false)} disabled={busy}>
+            <Button size="sm" variant="ghost" className={bulkButtonClass} onClick={() => setConfirming(false)} disabled={busy}>
               Zpět
             </Button>
           </>
         ) : (
           <>
-            <span className="px-1 font-medium">
-              Vybráno: {count}
+            <span className="border-r border-white/15 pr-3 font-bold tabular-nums">
+              {count} {plural(count, ["vybraný", "vybrané", "vybraných"])}
             </span>
             {mode === "restore" ? (
-              <Button size="sm" variant="outline" onClick={restore} disabled={busy}>
-                <RotateCcw className="mr-2 h-4 w-4" />
+              <Button size="sm" variant="ghost" className={bulkButtonClass} onClick={restore} disabled={busy}>
+                <RotateCcw />
                 {busy ? "Obnovuji..." : "Obnovit"}
               </Button>
             ) : (
-              <Button size="sm" variant="outline" onClick={() => setConfirming(true)}>
-                <Archive className="mr-2 h-4 w-4" />
-                Archivovat
-              </Button>
+              <>
+                {actions}
+                <Button size="sm" variant="ghost" className={bulkButtonClass} onClick={() => setConfirming(true)}>
+                  <Archive />
+                  Archivovat
+                </Button>
+              </>
             )}
-            <Button size="icon-sm" variant="ghost" onClick={selection.clear} aria-label="Zrušit výběr">
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              className="rounded-full text-white/70 hover:bg-white/10 hover:text-white"
+              onClick={selection.clear}
+              aria-label="Zrušit výběr"
+            >
               <X className="h-4 w-4" />
             </Button>
           </>

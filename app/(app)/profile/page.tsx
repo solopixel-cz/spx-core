@@ -97,10 +97,14 @@ export default function ProfilPage() {
   });
 
   const profileForm = useForm<ProfileForm>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(profileSchema),
   });
 
   const passwordForm = useForm<PasswordForm>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(changePasswordSchema),
   });
 
@@ -355,8 +359,8 @@ export default function ProfilPage() {
                   <Input id="phone" {...profileForm.register("phone")} placeholder="+420..." />
                 </div>
                 <div className="space-y-2">
-                  <Label>E-mail</Label>
-                  <Input value={profile.email} disabled />
+                  <Label htmlFor="profile-email">E-mail</Label>
+                  <Input id="profile-email" value={profile.email} disabled />
                   <p className="text-xs text-muted-foreground">E-mail mění administrátor</p>
                 </div>
                 {(profile.senderEmail || profile.senderName) && (
@@ -434,7 +438,7 @@ export default function ProfilPage() {
               <div className="space-y-2">
                 <Label>Vzhled</Label>
                 <Select value={theme ?? "system"} onValueChange={(val: string | null) => val && setTheme(val)}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Vzhled">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -448,7 +452,7 @@ export default function ProfilPage() {
               <div className="space-y-2">
                 <Label>Výchozí stránka po přihlášení</Label>
                 <Select value={defaultPage} onValueChange={handleDefaultPageChange}>
-                  <SelectTrigger>
+                  <SelectTrigger aria-label="Výchozí stránka po přihlášení">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>

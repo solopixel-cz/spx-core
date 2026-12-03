@@ -73,6 +73,8 @@ export function SubscriptionForm({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<SubscriptionFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(subscriptionFormSchema) as any,
     defaultValues: subscription
@@ -200,7 +202,7 @@ export function SubscriptionForm({
             <Input
               id="subLabel"
               placeholder={service === "web" ? "např. Správa webu" : "např. Hosting"}
-              {...register("label")}
+              aria-invalid={!!errors.label} {...register("label")}
             />
             {errors.label && <p className="text-sm text-destructive">{errors.label.message}</p>}
           </div>
@@ -232,7 +234,7 @@ export function SubscriptionForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="priceMonthly">Cena za měsíc (Kč)</Label>
-          <Input id="priceMonthly" type="number" {...register("priceMonthly")} />
+          <Input id="priceMonthly" type="number" aria-invalid={!!errors.priceMonthly} {...register("priceMonthly")} />
           {wCycle === "yearly" && (
             <p className="text-xs text-muted-foreground">
               Fakturuje se ročně: {wFactor} × měsíční cena{isCard ? " (2 měsíce zdarma)" : ""}

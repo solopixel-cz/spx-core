@@ -37,6 +37,35 @@ export function FormActions({
 }) {
   const router = useRouter();
   const inModal = useInFormModal();
+  if (inModal) {
+    // Okno (README, Formulář v okně): patička přes celou šířku na šedém podkladu,
+    // přilepená dole, vpravo Zrušit a primární akce.
+    return (
+      <div className="sticky -bottom-6 z-10 -mx-4 -mb-6 flex flex-wrap items-center justify-end gap-2.5 rounded-b-[24px] border-t bg-table-head px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:-bottom-5 md:-mx-6 md:-mb-5 md:px-6 md:pb-4">
+        {children && <div className="mr-auto flex items-center gap-2">{children}</div>}
+        <Button
+          type="button"
+          variant="outline"
+          disabled={submitting}
+          onClick={() => {
+            onCancel?.();
+            router.back();
+          }}
+        >
+          Zrušit
+        </Button>
+        <Button
+          type={onSubmit ? "button" : "submit"}
+          onClick={onSubmit}
+          disabled={submitting || disabled}
+          className="min-w-28"
+        >
+          {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : icon}
+          {submitting ? submittingLabel : submitLabel}
+        </Button>
+      </div>
+    );
+  }
   return (
     <div className="sticky bottom-0 z-10 -mx-4 -mb-6 flex flex-wrap items-center gap-2 border-t bg-background/95 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur md:static md:mx-0 md:mb-0 md:border-0 md:bg-transparent md:p-0 md:pt-2 md:backdrop-blur-none">
       <Button
@@ -48,28 +77,14 @@ export function FormActions({
         {submitting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : icon}
         {submitting ? submittingLabel : submitLabel}
       </Button>
-      {!inModal ? (
-        <Button
-          variant="ghost"
-          nativeButton={false}
-          disabled={submitting}
-          render={<Link href={cancelHref} onClick={onCancel} />}
-        >
-          Zrušit
-        </Button>
-      ) : (
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={submitting}
-          onClick={() => {
-            onCancel?.();
-            router.back();
-          }}
-        >
-          Zrušit
-        </Button>
-      )}
+      <Button
+        variant="ghost"
+        nativeButton={false}
+        disabled={submitting}
+        render={<Link href={cancelHref} onClick={onCancel} />}
+      >
+        Zrušit
+      </Button>
       {children && <div className="ml-auto flex items-center gap-2">{children}</div>}
     </div>
   );

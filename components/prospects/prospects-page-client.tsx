@@ -3,16 +3,13 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -20,8 +17,12 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableShell,
+  TableSummary,
+  TableKeysHint,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { NameCell } from "@/components/name-cell";
+import { QuickPreview } from "@/components/quick-preview";
 import { PageHeader } from "@/components/page-header";
 import { StatusBadge } from "@/components/status-badge";
 import {
@@ -29,7 +30,7 @@ import {
   EntityCardEmpty,
   EntityCardList,
 } from "@/components/entity-card";
-import { FilterBar } from "@/components/filter-bar";
+import { FilterBar, FilterChips, FilterSearch, FilterSelect } from "@/components/filter-bar";
 import { cn } from "@/lib/utils";
 import type { WebInquiry } from "./web-inquiry-card";
 import {
@@ -42,6 +43,7 @@ import { listPlaceKey, listPlaceLabel } from "@/lib/web-places";
 import { ArchiveNotice, ArchiveToggle } from "@/components/archive-toggle";
 import {
   BulkArchiveBar,
+  bulkButtonClass,
   RowCheckbox,
   SelectAllCheckbox,
 } from "@/components/bulk-archive-bar";
@@ -50,8 +52,23 @@ import { useTableSort } from "@/lib/use-table-sort";
 import { SortableHead } from "@/components/sortable-head";
 import { prospectStatus, outreachEmailStatus } from "@/lib/status";
 import type { OutreachContent } from "@/lib/email-templates/outreach-content";
-import { formatDate, formatDateTime } from "@/lib/format";
-import { Plus, Upload, Hand, Monitor, Phone, Globe } from "lucide-react";
+import { formatDateTime, formatDueDay, formatRelativeDay } from "@/lib/format";
+import {
+  Clock,
+  ExternalLink,
+  Globe,
+  Hand,
+  Mail,
+  MailOpen,
+  Monitor,
+  MoreHorizontal,
+  MousePointerClick,
+  Phone,
+  Plus,
+  Tag,
+  Upload,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 
 export interface ProspectRow {
@@ -98,6 +115,8 @@ const statusLabels: Record<string, string> = {
   converted: "Klient",
 };
 
+const TERMINAL = ["converted", "not_interested", "unreachable"];
+
 // Řazení podle stavu: pořadí pipeline (nový → … → klient).
 const statusRank: Record<string, number> = Object.fromEntries(
   Object.keys(statusLabels).map((k, i) => [k, i]),
@@ -129,6 +148,7 @@ export function ProspektiPageClient({
 }) {
   const router = useRouter();
   const [prospects, setProspects] = useState(initialProspects);
+  const [previewId, setPreviewId] = useState<string | null>(null);
   const [tab, setTab] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [ownerFilter, setOwnerFilter] = useState("all");
@@ -298,57 +318,82 @@ export function ProspektiPageClient({
     a!.localeCompare(b!, "cs")
   ) as string[];
 
+  // Počty v čipech (z načtených kontaktů, stejná pravidla jako filtr pohledu).
+  const active = (p: ProspectRow) => !TERMINAL.includes(p.status);
+  const tabCounts = {
+    free: prospects.filter((p) => !p.ownerUid && active(p)).length,
+    mine: prospects.filter((p) => p.ownerUid === currentUid && active(p)).length,
+    all: prospects.length,
+  };
+
+  // Hromadné akce přes existující akce kontaktu (stejné jako na detailu).
+  const [bulkBusy, setBulkBusy] = useState(false);
+  async function runBulk(action: "not_interested" | "unreachable" | "claim" | "release", done: string) {
+    const ids = selection.selectedIds;
+    setBulkBusy(true);
+    const results = await Promise.all(
+      ids.map((id) =>
+        fetch(`/api/prospects/${id}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action }),
+        }).then((r) => r.ok, () => false)
+      )
+    );
+    setBulkBusy(false);
+    const ok = results.filter(Boolean).length;
+    if (ok > 0) toast.success(`${done}: ${ok}`);
+    if (ok < ids.length) toast.error(`Nepodařilo se u ${ids.length - ok} z ${ids.length}`);
+    selection.clear();
+    router.refresh();
+  }
+
+  const preview = previewId ? prospects.find((p) => p.id === previewId) : undefined;
+  const ownerName = (uid: string | null) => {
+    const u = users.find((x) => x.id === uid);
+    if (!u) return null;
+    const [first, ...rest] = u.displayName.split(" ");
+    return rest.length ? `${first} ${rest[rest.length - 1][0]}.` : first;
+  };
+  const subOf = (p: ProspectRow) =>
+    webOnly ? attributionSummary(p.attribution) || listSourceLabel(listSourceKey(p.attribution)) : p.company;
+  const canClaimRow = (p: ProspectRow) => !archived && !p.ownerUid && active(p);
+  const colCount = (isAdminOrMember ? 1 : 0) + 8;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={archived ? "Archiv oslovení" : webOnly ? "Poptávky z webu" : "Oslovení"}
         action={
-          <div className="flex gap-2">
+          <>
             {!archived && (
-              <Button
-                variant={webOnly ? "outline" : "ghost"}
-                size="sm"
-                nativeButton={false}
-                render={<Link href={webOnly ? "/prospects" : "/prospects?source=web"} />}
-              >
-                <Globe className="mr-2 h-4 w-4" />
+              <Button variant="outline" size="sm" nativeButton={false} render={<Link href={webOnly ? "/prospects" : "/prospects?source=web"} />}>
+                <Globe />
                 {webOnly ? "Všechny kontakty" : "Poptávky z webu"}
               </Button>
             )}
             {isAdminOrMember && !webOnly && <ArchiveToggle archived={archived} />}
             {isAdminOrMember && !archived && (
               <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/prospects/import" />}>
-                <Upload className="mr-2 h-4 w-4" />
+                <Upload />
                 CSV Import
               </Button>
             )}
             {!archived && (
-              <Button size="sm" nativeButton={false} render={<Link href="/prospects/new" />}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button nativeButton={false} render={<Link href="/prospects/new" />}>
+                <Plus />
                 Přidat kontakt
               </Button>
             )}
-          </div>
+          </>
         }
       />
 
       {archived && <ArchiveNotice count={prospects.length} />}
 
-      {/* Tabs */}
-      {!archived && (
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList>
-          <TabsTrigger value="free">Volní</TabsTrigger>
-          <TabsTrigger value="mine">Moji</TabsTrigger>
-          <TabsTrigger value="all">Všichni</TabsTrigger>
-        </TabsList>
-      </Tabs>
-      )}
-
-
       {/* Poptávky z webu: počty podle místa na webu, zdroje a kampaně, klik = filtr */}
       {webOnly && (
-        <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs">
+        <div className="space-y-3 rounded-2xl border bg-card p-5">
           {[
             { title: "Podle místa", groups: placeGroups, value: placeFilter, set: setPlaceFilter },
             { title: "Podle zdroje", groups: sourceGroups, value: sourceFilter, set: setSourceFilter },
@@ -357,22 +402,13 @@ export function ProspektiPageClient({
             .filter((g) => g.groups.length > 0)
             .map((g) => (
               <div key={g.title} className="flex flex-wrap items-center gap-2">
-                <span className="w-28 shrink-0 text-xs font-medium text-muted-foreground">{g.title}</span>
-                {g.groups.map(({ key, label, count }) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => g.set(g.value === key ? "all" : key)}
-                    className={cn(
-                      "rounded-full border px-3 py-1 text-sm transition-colors",
-                      g.value === key
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : "hover:border-primary/40"
-                    )}
-                  >
-                    {label} <span className="tabular-nums opacity-70">{count}</span>
-                  </button>
-                ))}
+                <span className="w-28 shrink-0 text-xs font-semibold text-muted-foreground">{g.title}</span>
+                <FilterChips
+                  label={g.title}
+                  value={g.value}
+                  onChange={(k) => g.set(g.value === k ? "all" : k)}
+                  options={g.groups.map(({ key, label, count }) => ({ key, label, count }))}
+                />
               </div>
             ))}
           {sourceGroups.length === 0 && (
@@ -380,82 +416,48 @@ export function ProspektiPageClient({
           )}
         </div>
       )}
-      {/* Filters */}
+
+      {/* Filtry: čipy pohledů, hledání, výběry */}
       <FilterBar>
-        <Input
-          placeholder="Hledat..."
-          value={globalFilter}
-          onChange={(e) => setGlobalFilter(e.target.value)}
-          className="min-w-40 flex-1 sm:max-w-sm"
+        {!archived && (
+          <FilterChips
+            value={tab as "free" | "mine" | "all"}
+            onChange={setTab}
+            options={[
+              { key: "free", label: "Volní", count: tabCounts.free },
+              { key: "mine", label: "Moji", count: tabCounts.mine },
+              { key: "all", label: "Všichni", count: tabCounts.all },
+            ]}
+          />
+        )}
+        <FilterSearch value={globalFilter} onChange={setGlobalFilter} placeholder="Hledat jméno, firmu, město…" />
+        <FilterSelect
+          label="Stav"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={Object.entries(statusLabels).map(([value, label]) => ({ value, label }))}
         />
-        <Select items={{ all: "Všechny stavy", ...statusLabels }} value={statusFilter} onValueChange={(val) => val && setStatusFilter(val)}>
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Stav" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Všechny stavy</SelectItem>
-            {Object.entries(statusLabels).map(([k, v]) => (
-              <SelectItem key={k} value={k}>{v}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select
-          items={{
-            all: "Všichni vlastníci",
-            ...Object.fromEntries(users.map((u) => [u.id, u.displayName])),
-          }}
+        <FilterSelect
+          label="Vlastník"
           value={ownerFilter}
-          onValueChange={(val) => val && setOwnerFilter(val)}
-        >
-          <SelectTrigger className="w-40">
-            <SelectValue placeholder="Vlastník" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Všichni vlastníci</SelectItem>
-            {users.map((u) => (
-              <SelectItem key={u.id} value={u.id}>{u.displayName}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+          onChange={setOwnerFilter}
+          options={users.map((u) => ({ value: u.id, label: u.displayName }))}
+        />
         {categories.length > 0 && (
-          <Select
-            items={{
-              all: "Všechny kategorie",
-              ...Object.fromEntries(categories.map((c) => [c, c])),
-            }}
+          <FilterSelect
+            label="Kategorie"
             value={categoryFilter}
-            onValueChange={(val) => val && setCategoryFilter(val)}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Kategorie" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Všechny kategorie</SelectItem>
-              {categories.map((c) => (
-                <SelectItem key={c} value={c}>{c}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onChange={setCategoryFilter}
+            options={categories.map((c) => ({ value: c, label: c }))}
+          />
         )}
         {cities.length > 0 && (
-          <Select
-            items={{
-              all: "Všechna města",
-              ...Object.fromEntries(cities.map((c) => [c, c])),
-            }}
-            value={(globalFilter && cities.includes(globalFilter)) ? globalFilter : "all"}
-            onValueChange={(val) => val && setGlobalFilter(val === "all" ? "" : val)}
-          >
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder="Město" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Všechna města</SelectItem>
-              {cities.sort().map((c) => (
-                <SelectItem key={c} value={c}>{c}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <FilterSelect
+            label="Město"
+            value={globalFilter && cities.includes(globalFilter) ? globalFilter : "all"}
+            onChange={(val) => setGlobalFilter(val === "all" ? "" : val)}
+            options={cities.sort((x, y) => x.localeCompare(y, "cs")).map((c) => ({ value: c, label: c }))}
+          />
         )}
       </FilterBar>
 
@@ -465,16 +467,8 @@ export function ProspektiPageClient({
           <EntityCardEmpty>{archived ? "Archiv je prázdný" : "Žádné kontakty k oslovení"}</EntityCardEmpty>
         ) : (
           sorted.map((prospect) => {
-            const owner = users.find((u) => u.id === prospect.ownerUid);
-            const isFollowUpOverdue =
-              prospect.nextFollowUpAt &&
-              new Date(prospect.nextFollowUpAt) < new Date();
-            const canClaim =
-              !archived &&
-              !prospect.ownerUid &&
-              !["converted", "not_interested", "unreachable"].includes(
-                prospect.status
-              );
+            const due = formatDueDay(prospect.nextFollowUpAt);
+            const canClaim = canClaimRow(prospect);
 
             return (
               <EntityCard
@@ -483,30 +477,14 @@ export function ProspektiPageClient({
                 leading={isAdminOrMember ? <RowCheckbox selection={selection} id={prospect.id} /> : undefined}
                 title={prospect.name}
                 badge={<StatusBadge map={prospectStatus} value={prospect.status} />}
-                subtitle={[
-                  webOnly
-                    ? attributionSummary(prospect.attribution) || listSourceLabel(listSourceKey(prospect.attribution))
-                    : prospect.company,
-                  prospect.city,
-                  prospect.category,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
+                subtitle={[subOf(prospect), prospect.city, prospect.category].filter(Boolean).join(" · ")}
                 meta={
                   <>
-                    <span>{owner?.displayName ?? "Volný"}</span>
-                    {prospect.lastTouchAt && (
-                      <span>{formatDateTime(prospect.lastTouchAt)}</span>
-                    )}
-                    {prospect.nextFollowUpAt && (
-                      <span
-                        className={
-                          isFollowUpOverdue
-                            ? "font-medium text-red-600 dark:text-red-400"
-                            : ""
-                        }
-                      >
-                        Follow-up: {formatDate(prospect.nextFollowUpAt)}
+                    <span>{ownerName(prospect.ownerUid) ?? "Volný"}</span>
+                    {prospect.lastTouchAt && <span>{formatDateTime(prospect.lastTouchAt)}</span>}
+                    {due && (
+                      <span className={cn(due.tone === "overdue" && "font-semibold text-destructive", due.tone === "today" && "font-semibold text-foreground")}>
+                        Follow-up: {due.label}
                       </span>
                     )}
                   </>
@@ -514,17 +492,7 @@ export function ProspektiPageClient({
               >
                 {(prospect.lastEmailStatus || prospect.wasCalled || canClaim) && (
                   <div className="mt-2 flex items-center gap-2">
-                    {prospect.lastEmailStatus && (
-                      <StatusBadge
-                        map={outreachEmailStatus}
-                        value={prospect.lastEmailStatus}
-                        className={
-                          prospect.lastEmailStatus === "clicked"
-                            ? "ring-1 ring-emerald-400"
-                            : ""
-                        }
-                      />
-                    )}
+                    {prospect.lastEmailStatus && <StatusBadge map={outreachEmailStatus} value={prospect.lastEmailStatus} />}
                     {prospect.wasCalled && (
                       <span title="Voláno">
                         <Phone className="h-4 w-4 text-muted-foreground" />
@@ -541,7 +509,7 @@ export function ProspektiPageClient({
                         }}
                         disabled={claiming === prospect.id}
                       >
-                        <Hand className="mr-1 h-3 w-3" />
+                        <Hand />
                         Zabrat
                       </Button>
                     )}
@@ -553,9 +521,9 @@ export function ProspektiPageClient({
         )}
       </EntityCardList>
 
-      {/* Desktop: tabulka */}
-      <div className="hidden rounded-xl border bg-card px-2 md:block">
-        <Table>
+      {/* Desktop: tabulka. Pod 1440 px bez kategorie a posledního kontaktu, ať se vejde i na 1280 px. */}
+      <TableShell>
+        <Table className="table-fixed">
           <TableHeader>
             <TableRow>
               {isAdminOrMember && (
@@ -563,33 +531,31 @@ export function ProspektiPageClient({
                   <SelectAllCheckbox selection={selection} />
                 </TableHead>
               )}
-              <SortableHead sortKey="name" sort={sort} onSort={toggle}>Jméno</SortableHead>
-              <SortableHead sortKey="company" sort={sort} onSort={toggle}>{webOnly ? "Zdroj" : "Firma"}</SortableHead>
-              <SortableHead sortKey="city" sort={sort} onSort={toggle}>Město</SortableHead>
-              <SortableHead sortKey="category" sort={sort} onSort={toggle}>Kategorie</SortableHead>
-              <SortableHead sortKey="status" sort={sort} onSort={toggle}>Stav</SortableHead>
-              <TableHead className="w-10"></TableHead>
-              <TableHead className="w-10"></TableHead>
-              <TableHead className="w-10"></TableHead>
-              <SortableHead sortKey="owner" sort={sort} onSort={toggle}>Vlastník</SortableHead>
-              <SortableHead sortKey="lastTouch" sort={sort} onSort={toggle}>{archived ? "Archivováno" : "Poslední kontakt"}</SortableHead>
-              <SortableHead sortKey="followUp" sort={sort} onSort={toggle}>Follow-up</SortableHead>
-              <TableHead className="w-24"></TableHead>
+              <SortableHead sortKey="name" sort={sort} onSort={toggle} className="w-[26%]">Jméno</SortableHead>
+              <SortableHead sortKey="city" sort={sort} onSort={toggle} className="w-[13%]">Město</SortableHead>
+              <SortableHead sortKey="category" sort={sort} onSort={toggle} className="hidden w-[11%] min-[1440px]:table-cell">Kategorie</SortableHead>
+              <SortableHead sortKey="status" sort={sort} onSort={toggle} className="w-[19%]">Stav</SortableHead>
+              <SortableHead sortKey="followUp" sort={sort} onSort={toggle} className="w-[13%]">Follow-up</SortableHead>
+              <SortableHead sortKey="lastTouch" sort={sort} onSort={toggle} className="hidden w-[13%] min-[1440px]:table-cell">
+                {archived ? "Archivováno" : "Poslední kontakt"}
+              </SortableHead>
+              <SortableHead sortKey="owner" sort={sort} onSort={toggle} className="w-[11%]">Vlastník</SortableHead>
+              <TableHead className="w-[132px]"><span className="sr-only">Akce</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={isAdminOrMember ? 13 : 12} className="text-center text-muted-foreground">
-                  Žádné kontakty k oslovení
+                <TableCell colSpan={colCount} className="text-center text-muted-foreground">
+                  {archived ? "Archiv je prázdný" : "Žádné kontakty k oslovení"}
                 </TableCell>
               </TableRow>
             ) : (
               sorted.map((prospect) => {
-                const owner = users.find((u) => u.id === prospect.ownerUid);
-                const isFollowUpOverdue =
-                  prospect.nextFollowUpAt &&
-                  new Date(prospect.nextFollowUpAt) < new Date();
+                const owner = ownerName(prospect.ownerUid);
+                const due = formatDueDay(prospect.nextFollowUpAt);
+                const canClaim = canClaimRow(prospect);
+                const emailLabel = prospect.lastEmailStatus ? outreachEmailStatus[prospect.lastEmailStatus]?.label : null;
 
                 return (
                   <TableRow
@@ -604,81 +570,109 @@ export function ProspektiPageClient({
                       </TableCell>
                     )}
                     <TableCell>
-                      {archived ? (
-                        <span className="font-medium">{prospect.name}</span>
-                      ) : (
-                        <Link
-                          href={`/prospects/${prospect.id}`}
-                          className="font-medium hover:underline text-left"
+                      <NameCell
+                        name={prospect.name}
+                        sub={subOf(prospect)}
+                        href={archived ? undefined : `/prospects/${prospect.id}`}
+                        onPreview={archived ? undefined : () => setPreviewId(prospect.id)}
+                      />
+                    </TableCell>
+                    <TableCell className="truncate">{prospect.city || "—"}</TableCell>
+                    <TableCell className="hidden truncate text-muted-foreground min-[1440px]:table-cell">{prospect.category || "—"}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-2">
+                        <StatusBadge map={prospectStatus} value={prospect.status} />
+                        {/* Signály: demo vizitka, e-mail a volání jako ikony s popiskem */}
+                        {prospect.demoUrl && (
+                          <a
+                            href={prospect.demoUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Demo vizitka"
+                            aria-label="Demo vizitka"
+                            className="text-muted-foreground hover:text-foreground"
+                          >
+                            <Monitor className="size-4" />
+                          </a>
+                        )}
+                        {emailLabel && (
+                          <span
+                            title={`E-mail: ${emailLabel}`}
+                            className={cn(
+                              "inline-flex",
+                              prospect.lastEmailStatus === "clicked" || prospect.lastEmailStatus === "opened"
+                                ? "text-teal"
+                                : ["bounced", "complained", "failed"].includes(prospect.lastEmailStatus!)
+                                  ? "text-destructive"
+                                  : "text-muted-foreground"
+                            )}
+                          >
+                            {prospect.lastEmailStatus === "clicked" ? <MousePointerClick className="size-4" /> : prospect.lastEmailStatus === "opened" ? <MailOpen className="size-4" /> : <Mail className="size-4" />}
+                            <span className="sr-only">E-mail: {emailLabel}</span>
+                          </span>
+                        )}
+                        {prospect.wasCalled && (
+                          <span title="Voláno" className="inline-flex text-muted-foreground">
+                            <Phone className="size-4" />
+                            <span className="sr-only">Voláno</span>
+                          </span>
+                        )}
+                      </div>
+                    </TableCell>
+                    <TableCell title={prospect.nextFollowUpAt ? formatDateTime(prospect.nextFollowUpAt) : undefined}>
+                      {due ? (
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1.5",
+                            due.tone === "overdue" && "font-semibold text-destructive",
+                            due.tone === "today" && "font-bold",
+                            due.tone === "later" && "text-muted-foreground"
+                          )}
                         >
-                          {prospect.name}
-                        </Link>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {webOnly
-                        ? attributionSummary(prospect.attribution) || listSourceLabel(listSourceKey(prospect.attribution))
-                        : prospect.company || "—"}
-                    </TableCell>
-                    <TableCell>{prospect.city || "—"}</TableCell>
-                    <TableCell>
-                      {prospect.category ? (
-                        <Badge variant="outline">{prospect.category}</Badge>
-                      ) : (
-                        "—"
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      <StatusBadge map={prospectStatus} value={prospect.status} />
-                    </TableCell>
-                    <TableCell>
-                      {prospect.demoUrl && (
-                        <a
-                          href={prospect.demoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Demo vizitka"
-                          className="text-muted-foreground hover:text-primary"
-                        >
-                          <Monitor className="h-4 w-4" />
-                        </a>
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {prospect.lastEmailStatus && (
-                        <StatusBadge
-                          map={outreachEmailStatus}
-                          value={prospect.lastEmailStatus}
-                          className={prospect.lastEmailStatus === "clicked" ? "ring-1 ring-emerald-400" : ""}
-                        />
-                      )}
-                    </TableCell>
-                    <TableCell>
-                      {prospect.wasCalled && (
-                        <span title="Voláno">
-                          <Phone className="h-4 w-4 text-muted-foreground" />
+                          <Clock className="size-3.5" />
+                          {due.label}
                         </span>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
                       )}
                     </TableCell>
-                    <TableCell>{owner?.displayName ?? "—"}</TableCell>
-                    <TableCell>{formatDateTime(archived ? prospect.deletedAt ?? null : prospect.lastTouchAt)}</TableCell>
-                    <TableCell>
-                      <span className={isFollowUpOverdue ? "text-red-600 dark:text-red-400 font-medium" : ""}>
-                        {formatDate(prospect.nextFollowUpAt)}
-                      </span>
+                    <TableCell className="hidden text-muted-foreground min-[1440px]:table-cell">
+                      {formatRelativeDay(archived ? prospect.deletedAt ?? null : prospect.lastTouchAt)}
                     </TableCell>
+                    <TableCell className="truncate text-muted-foreground">{owner ?? "—"}</TableCell>
                     <TableCell>
-                      {!archived && !prospect.ownerUid && !["converted", "not_interested", "unreachable"].includes(prospect.status) && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => handleClaim(prospect.id)}
-                          disabled={claiming === prospect.id}
-                        >
-                          <Hand className="mr-1 h-3 w-3" />
-                          Zabrat
-                        </Button>
-                      )}
+                      <div className="flex items-center justify-end gap-1">
+                        {canClaim && (
+                          <Button variant="outline" size="xs" onClick={() => handleClaim(prospect.id)} disabled={claiming === prospect.id}>
+                            <Hand />
+                            Zabrat
+                          </Button>
+                        )}
+                        {!archived && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger
+                              render={<Button variant="ghost" size="icon-xs" aria-label={`Akce: ${prospect.name}`} />}
+                            >
+                              <MoreHorizontal />
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-48">
+                              <DropdownMenuItem onClick={() => router.push(`/prospects/${prospect.id}`)}>
+                                <ExternalLink /> Otevřít detail
+                              </DropdownMenuItem>
+                              {prospect.demoUrl && (
+                                <DropdownMenuItem onClick={() => window.open(prospect.demoUrl!, "_blank", "noopener")}>
+                                  <Monitor /> Demo vizitka
+                                </DropdownMenuItem>
+                              )}
+                              {canClaim && (
+                                <DropdownMenuItem onClick={() => handleClaim(prospect.id)}>
+                                  <Hand /> Zabrat
+                                </DropdownMenuItem>
+                              )}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 );
@@ -686,7 +680,54 @@ export function ProspektiPageClient({
             )}
           </TableBody>
         </Table>
-      </div>
+      </TableShell>
+
+      <TableSummary shown={sorted.length} total={prospects.length}>
+        {hasMore && <span>načteno prvních {prospects.length}</span>}
+        <TableKeysHint select={isAdminOrMember} preview={!archived} />
+      </TableSummary>
+
+      {preview && (
+        <QuickPreview
+          open={!!previewId}
+          onOpenChange={(open) => !open && setPreviewId(null)}
+          name={preview.name}
+          sub={subOf(preview)}
+          badge={<StatusBadge map={prospectStatus} value={preview.status} />}
+          href={`/prospects/${preview.id}`}
+          rows={[
+            { label: "E-mail", value: preview.email, copy: preview.email },
+            { label: "Telefon", value: preview.phone, copy: preview.phone },
+            { label: "Město", value: preview.city },
+            { label: "Kategorie", value: preview.category },
+            { label: "Vlastník", value: ownerName(preview.ownerUid) },
+            { label: "Follow-up", value: preview.nextFollowUpAt ? formatDateTime(preview.nextFollowUpAt) : null },
+            { label: "Poslední kontakt", value: preview.lastTouchAt ? formatRelativeDay(preview.lastTouchAt) : null },
+          ]}
+          actions={
+            <>
+              {preview.email && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<a href={`mailto:${preview.email}`} />}>
+                  <Mail />
+                  Napsat e-mail
+                </Button>
+              )}
+              {preview.phone && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<a href={`tel:${preview.phone.replace(/\s/g, "")}`} />}>
+                  <Phone />
+                  Zavolat
+                </Button>
+              )}
+              {preview.demoUrl && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<a href={preview.demoUrl} target="_blank" rel="noopener noreferrer" />}>
+                  <Monitor />
+                  Demo vizitka
+                </Button>
+              )}
+            </>
+          }
+        />
+      )}
 
       {isAdminOrMember && (
         <BulkArchiveBar
@@ -695,6 +736,30 @@ export function ProspektiPageClient({
           noun={["kontakt", "kontakty", "kontaktů"]}
           mode={archived ? "restore" : "archive"}
           onDone={(ids) => setProspects((prev) => prev.filter((p) => !ids.includes(p.id)))}
+          actions={
+            <>
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button size="sm" variant="ghost" className={bulkButtonClass} disabled={bulkBusy} />}>
+                  <Tag />
+                  Změnit stav
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center" side="top" className="w-44">
+                  <DropdownMenuItem onClick={() => runBulk("not_interested", "Nemá zájem")}>Nemá zájem</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => runBulk("unreachable", "Nedostupný")}>Nedostupný</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+              <DropdownMenu>
+                <DropdownMenuTrigger render={<Button size="sm" variant="ghost" className={bulkButtonClass} disabled={bulkBusy} />}>
+                  <UserRound />
+                  Přiřadit
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="center" side="top" className="w-44">
+                  <DropdownMenuItem onClick={() => runBulk("claim", "Zabráno")}>Mně (zabrat volné)</DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => runBulk("release", "Uvolněno")}>Uvolnit</DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
+          }
         />
       )}
 
@@ -706,7 +771,6 @@ export function ProspektiPageClient({
           </Button>
         </div>
       )}
-
     </div>
   );
 }

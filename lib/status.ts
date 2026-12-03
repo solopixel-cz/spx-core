@@ -1,4 +1,10 @@
-type StatusColor = "green" | "yellow" | "red" | "blue" | "gray";
+/**
+ * Tóny stavů: jedna paleta pro celé CRM, stejná barva znamená totéž všude
+ * (spec/design/core/README.md, StatusBadge). Barvy jsou v globals.css (--st-*).
+ * blue = nové a rozpracované, yellow = čeká, mint = reaguje / nápad,
+ * navy = převedený klient, green = hotovo / zaplaceno, red = problém, gray = neaktivní.
+ */
+export type StatusColor = "green" | "yellow" | "red" | "blue" | "gray" | "mint" | "navy";
 
 interface StatusConfig {
   label: string;
@@ -44,7 +50,7 @@ export const ticketPriority: Record<string, StatusConfig> = {
 export const ticketType: Record<string, StatusConfig> = {
   bug: { label: "Bug", color: "red" },
   change_request: { label: "Změna", color: "blue" },
-  idea: { label: "Nápad", color: "green" },
+  idea: { label: "Nápad", color: "mint" },
   feedback: { label: "Zpětná vazba", color: "gray" },
 };
 
@@ -68,10 +74,10 @@ export const subscriptionStatus: Record<string, StatusConfig> = {
 export const prospectStatus: Record<string, StatusConfig> = {
   new: { label: "Nový", color: "blue" },
   contacted: { label: "Osloven", color: "yellow" },
-  responding: { label: "Reaguje", color: "green" },
+  responding: { label: "Reaguje", color: "mint" },
   not_interested: { label: "Nemá zájem", color: "gray" },
   unreachable: { label: "Nedostupný", color: "red" },
-  converted: { label: "Klient", color: "green" }, // převeden na klienta
+  converted: { label: "Klient", color: "navy" }, // převeden na klienta
 };
 
 // Prospect contact channel
@@ -107,14 +113,32 @@ export const invoiceEmailStatus: Record<string, StatusConfig> = {
   not_sent: { label: "Zatím neodesláno", color: "gray" },
 };
 
-/** CSS classes for status badge colors */
+/** Pilulka stavu: podklad a text */
 export const statusColorClasses: Record<StatusColor, string> = {
-  green: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-400 dark:border-emerald-800",
-  yellow: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-400 dark:border-amber-800",
-  red: "bg-red-50 text-red-700 border-red-200 dark:bg-red-950 dark:text-red-400 dark:border-red-800",
-  blue: "bg-sky-50 text-sky-700 border-sky-200 dark:bg-sky-950 dark:text-sky-400 dark:border-sky-800",
-  gray: "bg-zinc-100 text-zinc-600 border-zinc-200 dark:bg-zinc-800 dark:text-zinc-400 dark:border-zinc-700",
+  green: "bg-[var(--st-green-bg)] text-[var(--st-green-fg)]",
+  yellow: "bg-[var(--st-yellow-bg)] text-[var(--st-yellow-fg)]",
+  red: "bg-[var(--st-red-bg)] text-[var(--st-red-fg)]",
+  blue: "bg-[var(--st-blue-bg)] text-[var(--st-blue-fg)]",
+  gray: "bg-[var(--st-gray-bg)] text-[var(--st-gray-fg)]",
+  mint: "bg-[var(--st-mint-bg)] text-[var(--st-mint-fg)]",
+  navy: "bg-[var(--st-navy-bg)] text-[var(--st-navy-fg)]",
 };
+
+/** Čtvereček v pilulce */
+export const statusDotClasses: Record<StatusColor, string> = {
+  green: "bg-[var(--st-green-dot)]",
+  yellow: "bg-[var(--st-yellow-dot)]",
+  red: "bg-[var(--st-red-dot)]",
+  blue: "bg-[var(--st-blue-dot)]",
+  gray: "bg-[var(--st-gray-dot)]",
+  mint: "bg-[var(--st-mint-dot)]",
+  navy: "bg-[var(--st-navy-dot)]",
+};
+
+/** Tón stavu z mapy (neznámá hodnota = gray) */
+export function getStatusColor(map: Record<string, StatusConfig>, value: string): StatusColor {
+  return map[value]?.color ?? "gray";
+}
 
 /** Get badge className for a status value from a status map */
 export function getStatusClasses(
@@ -148,4 +172,12 @@ export const promoCodeStatus: Record<string, StatusConfig> = {
   inactive: { label: "Vypnutý", color: "gray" },
   expired: { label: "Vypršel", color: "red" },
   exhausted: { label: "Vyčerpaný", color: "yellow" },
+};
+
+// Náklady: platba služby v měsíci (Obnovení = doména k obnovení v měsíci)
+export const costEntryStatus: Record<string, StatusConfig> = {
+  paid: { label: "Zaplaceno", color: "green" },
+  planned: { label: "Dle plánu", color: "gray" },
+  missing: { label: "Nezadáno", color: "yellow" },
+  renewal: { label: "Obnovení", color: "gray" },
 };

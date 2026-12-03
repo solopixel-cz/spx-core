@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { Loader2, Pencil, Plus, Power, QrCode, TicketPercent, Users } from "lucide-react";
+import { Loader2, Pencil, Plus, Power, QrCode, Users } from "lucide-react";
 import { useRefresh } from "@/components/refresh-context";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -216,7 +216,7 @@ export default function PromoKodyPage() {
         items={[{ label: "Nastavení", href: "/settings" }, { label: "Promo kódy" }]}
       />
       <div>
-        <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">Promo kódy</h1>
+        <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">Promo kódy</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Kódy pro poptávkový formulář na webu. Formulář přijme jen platný kód a každé
           odeslání s kódem se započítá jako použití. Ke každému kódu lze stáhnout QR kód, který otevře
@@ -283,7 +283,6 @@ export default function PromoKodyPage() {
 
       {codes.length === 0 ? (
         <EmptyState
-          icon={TicketPercent}
           title="Zatím žádné promo kódy"
           description="Vytvořte první kód a rozdejte ho třeba na letáku."
         />

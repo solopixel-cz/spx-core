@@ -83,8 +83,8 @@ export function TrackingChecks({ instance }: { instance: TrackingInstance }) {
               className={cn(
                 "relative inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors disabled:opacity-60",
                 on
-                  ? "border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300"
-                  : "border-dashed border-amber-400 text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:text-amber-400 dark:hover:bg-amber-950",
+                  ? "border-st-green-dot/50 bg-st-green-bg text-st-green-fg hover:bg-st-green-bg"
+                  : "border-dashed border-st-yellow-dot/50 text-st-yellow-fg hover:bg-st-yellow-bg",
               )}
             >
               {on ? <Check className="h-3 w-3" /> : <CircleDashed className="h-3 w-3" />}
@@ -94,7 +94,7 @@ export function TrackingChecks({ instance }: { instance: TrackingInstance }) {
         })}
       </div>
       {missingPropertyId && (
-        <span className="text-xs text-amber-700 dark:text-amber-400">Chybí Property ID z GA4</span>
+        <span className="text-xs text-st-yellow-fg">Chybí Property ID z GA4</span>
       )}
     </div>
   );

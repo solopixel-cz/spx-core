@@ -32,7 +32,15 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { StatusBadge } from "@/components/status-badge";
 import { prospectStatus, prospectChannel, prospectResult, outreachEmailStatus } from "@/lib/status";
-import { formatDate, formatDateTime } from "@/lib/format";
+import { formatDate, formatDateTime, formatDueDay } from "@/lib/format";
+import { pageTitleClass } from "@/components/page-header";
+import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   UserPlus,
   Phone,
@@ -47,6 +55,9 @@ import {
   Plus,
   Pencil,
   Trash2,
+  ArrowRight,
+  Clock,
+  MoreHorizontal,
 } from "lucide-react";
 import { ActivityTab } from "@/components/clients/activity-tab";
 import { Breadcrumbs } from "@/components/breadcrumbs";
@@ -67,6 +78,49 @@ interface ActivityData {
 type EmailKind = "outreach" | "followup";
 
 const DEFAULT_CARD_URL = "https://demo.solopixel.cz";
+
+const prospectSourceLabels: Record<string, string> = {
+  import: "Import CSV",
+  web: "Poptávka z webu",
+  manual: "Ručně",
+};
+
+/** Adresa bez protokolu a www pro panel údajů. */
+function shortUrl(url: string): string {
+  return url.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "");
+}
+
+/** Průběh obchodu: Nový → Osloven → Reaguje → Klient (README, Detail). */
+const PROGRESS_STEPS = ["new", "contacted", "responding", "converted"] as const;
+
+function StatusProgress({ status }: { status: string }) {
+  const current = PROGRESS_STEPS.indexOf(status as (typeof PROGRESS_STEPS)[number]);
+  // Nemá zájem / Nedostupný: oslovení skončilo mimo pruh, stav ukážeme vpravo.
+  const ended = current === -1;
+  return (
+    <div className="animate-rise rounded-2xl border bg-card px-5 py-4 [--delay:40ms]">
+      <ol className="flex items-start gap-1.5" aria-label="Průběh oslovení">
+        {PROGRESS_STEPS.map((step, i) => {
+          const done = !ended && i < current;
+          const on = i === current;
+          return (
+            <li key={step} className="flex-1 text-center" aria-current={on ? "step" : undefined}>
+              <div className={cn("h-1.5 rounded-[3px]", on ? "bg-mint" : done ? "bg-foreground" : "bg-border")} />
+              <div className={cn("mt-1.5 text-xs", on ? "font-extrabold text-foreground" : "font-semibold text-muted-foreground")}>
+                {prospectStatus[step].label}
+              </div>
+            </li>
+          );
+        })}
+        {ended && (
+          <li className="shrink-0 self-center pl-2">
+            <StatusBadge map={prospectStatus} value={status} />
+          </li>
+        )}
+      </ol>
+    </div>
+  );
+}
 
 const emailKindLabels: Record<EmailKind, string> = {
   outreach: "Oslovovací e-mail (první oslovení)",
@@ -490,53 +544,65 @@ export function ProspectDetailClient({
   const canSendEmail = !!prospect.email && !isTerminal && canAct;
   const isEditable = emailKind === "outreach";
 
-  return (
-    <div className="space-y-6">
-      <Breadcrumbs
-        backHref="/prospects"
-        items={[{ label: "Oslovení", href: "/prospects" }, { label: prospect.name }]}
-      />
+  const followUp = formatDueDay(prospect.nextFollowUpAt);
+  const sourceLabel = prospectSourceLabels[prospect.source] ?? prospect.source;
+  const subline = [prospect.company, prospect.city, category].filter(Boolean).join(" · ");
+  const canRelease = !!prospect.ownerUid && (isOwner || userRole === "admin");
 
-      {/* Hlavička */}
-      <div className="flex items-center gap-3">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="truncate text-xl font-bold tracking-tight md:text-2xl">
-              {prospect.name}
-            </h1>
-            <StatusBadge map={prospectStatus} value={prospect.status} />
-            {prospect.source === "import" && <Badge variant="outline">Import</Badge>}
-            {prospect.source === "web" && <Badge variant="outline">Poptávka z webu</Badge>}
-            {prospect.clientId && (
-              <Link href={`/clients/${prospect.clientId}`}>
-                <Badge variant="secondary" className="hover:underline">Klient →</Badge>
-              </Link>
-            )}
-            {prospect.lastEmailStatus && (
-              <StatusBadge
-                map={outreachEmailStatus}
-                value={prospect.lastEmailStatus}
-                className={prospect.lastEmailStatus === "clicked" ? "ring-1 ring-emerald-400" : ""}
-              />
+  return (
+    <div className="space-y-4">
+      <div className="animate-rise space-y-1.5">
+        <Breadcrumbs backHref="/prospects" items={[{ label: "Oslovení", href: "/prospects" }, { label: prospect.name }]} />
+
+        {/* Hlavička: jméno, firma · město · kategorie, akce vpravo */}
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+          <div className="min-w-0">
+            <h1 className={pageTitleClass}>{prospect.name}</h1>
+            {(subline || prospect.source === "web" || prospect.clientId) && (
+              <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[15px] text-muted-foreground">
+                {subline && <span>{subline}</span>}
+                {prospect.source === "web" && <Badge variant="outline">Poptávka z webu</Badge>}
+                {prospect.clientId && (
+                  <Link href={`/clients/${prospect.clientId}`} className="inline-flex items-center gap-1 text-sm font-bold text-teal hover:underline">
+                    Klient <ArrowRight className="size-3.5" />
+                  </Link>
+                )}
+              </div>
             )}
           </div>
-          {prospect.company && (
-            <p className="text-sm text-muted-foreground">{prospect.company}</p>
+          {(canAct || isAdminOrMember) && (
+            <div className="flex items-center gap-2.5">
+              {canAct && (
+                <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/prospects/${prospect.id}/edit`} />}>
+                  <Pencil />
+                  Upravit
+                </Button>
+              )}
+              {(isAdminOrMember || prospect.demoUrl) && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger render={<Button variant="outline" size="icon-sm" aria-label="Další akce" />}>
+                    <MoreHorizontal />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48">
+                    {prospect.demoUrl && (
+                      <DropdownMenuItem onClick={() => window.open(prospect.demoUrl!, "_blank", "noopener")}>
+                        <Monitor /> Demo vizitka
+                      </DropdownMenuItem>
+                    )}
+                    {isAdminOrMember && (
+                      <DropdownMenuItem onClick={handleArchive} disabled={acting}>
+                        <Archive /> Archivovat
+                      </DropdownMenuItem>
+                    )}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
           )}
         </div>
-        {canAct && (
-          <Button
-            variant="outline"
-            size="sm"
-            nativeButton={false}
-            render={<Link href={`/prospects/${prospect.id}/edit`} />}
-            className="ml-auto shrink-0"
-          >
-            <Pencil className="mr-2 h-4 w-4" />
-            Upravit
-          </Button>
-        )}
       </div>
+
+      <StatusProgress status={prospect.status} />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as string)}>
         <TabsList>
@@ -545,134 +611,116 @@ export function ProspectDetailClient({
         </TabsList>
 
         {/* ---------- TAB: INFORMACE ---------- */}
-        <TabsContent value="info" className="mt-5 md:mt-6">
-          <div className="grid gap-6 lg:grid-cols-3">
-            {/* Levý sloupec — údaje + akce */}
-            <div className="space-y-6 lg:col-span-1">
-              <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6">
-                <dl className="space-y-2 text-sm">
-                  {prospect.email && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-muted-foreground">E-mail</dt>
-                      <dd className="truncate">
-                        <a href={`mailto:${prospect.email}`} className="hover:underline">
-                          {prospect.email}
-                        </a>
-                      </dd>
-                    </div>
-                  )}
-                  {prospect.phone && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-muted-foreground">Telefon</dt>
-                      <dd>
-                        <a href={`tel:${prospect.phone.replace(/\s/g, "")}`} className="hover:underline">
-                          {prospect.phone}
-                        </a>
-                      </dd>
-                    </div>
-                  )}
-                  {prospect.city && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-muted-foreground">Město</dt>
-                      <dd>{prospect.city}</dd>
-                    </div>
-                  )}
-                  {prospect.portalUrl && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-muted-foreground">Profil</dt>
-                      <dd>
-                        <a
-                          href={prospect.portalUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-primary hover:underline"
-                        >
-                          Otevřít <ExternalLink className="h-3 w-3" />
-                        </a>
-                      </dd>
-                    </div>
-                  )}
-                  {prospect.demoUrl && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-muted-foreground">Demo vizitka</dt>
-                      <dd>
-                        <a
-                          href={prospect.demoUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-primary hover:underline"
-                        >
-                          Otevřít <Monitor className="h-3 w-3" />
-                        </a>
-                      </dd>
-                    </div>
-                  )}
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">Vlastník</dt>
-                    <dd>{owner?.displayName ?? "Volný"}</dd>
-                  </div>
-                  <div className="flex justify-between gap-4">
-                    <dt className="text-muted-foreground">Poslední kontakt</dt>
-                    <dd>{formatDateTime(prospect.lastTouchAt)}</dd>
-                  </div>
-                  {prospect.nextFollowUpAt && (
-                    <div className="flex justify-between gap-4">
-                      <dt className="text-muted-foreground">Follow-up</dt>
-                      <dd
-                        className={
-                          new Date(prospect.nextFollowUpAt) < new Date()
-                            ? "font-medium text-red-600 dark:text-red-400"
-                            : ""
-                        }
-                      >
-                        {formatDate(prospect.nextFollowUpAt)}
-                      </dd>
-                    </div>
-                  )}
-                </dl>
+        <TabsContent value="info" className="mt-4">
+          <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_340px] xl:grid-cols-[minmax(0,1fr)_380px]">
+            {/* Aktivita vlevo (na mobilu pod panelem) */}
+            <ActivityTab
+              entityType="prospect"
+              entityId={prospect.id}
+              activities={activities}
+              loading={loadingActivity}
+              users={users}
+              onAdded={refreshActivities}
+              className="order-2 animate-rise [--delay:80ms] lg:order-1"
+            />
 
-                <Separator className="my-4" />
-                <div className="space-y-1.5">
-                  <p className="text-sm text-muted-foreground">Kategorie</p>
-                  {canAct ? (
-                    <CategorySelect
-                      value={category}
-                      onChange={saveCategory}
-                      disabled={acting}
-                    />
-                  ) : category ? (
-                    <Badge variant="outline">{category}</Badge>
-                  ) : (
-                    <span className="text-sm">—</span>
+            {/* Panel vpravo: údaje, další krok */}
+            <div className="order-1 flex flex-col gap-4 lg:order-2">
+              <div className="animate-rise rounded-2xl border bg-card p-5 [--delay:120ms]">
+                <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <StatusBadge map={prospectStatus} value={prospect.status} />
+                    {prospect.lastEmailStatus && (
+                      <StatusBadge map={outreachEmailStatus} value={prospect.lastEmailStatus} />
+                    )}
+                  </div>
+                  {followUp && !isTerminal && (
+                    <span
+                      className={cn(
+                        "inline-flex items-center gap-1.5 rounded-lg px-2 py-[3px] text-[12.5px] font-bold whitespace-nowrap",
+                        followUp.tone === "overdue" || followUp.tone === "today"
+                          ? "bg-[var(--st-red-bg)] text-[var(--st-red-fg)]"
+                          : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      <Clock className="size-3.5" />
+                      follow-up {followUp.label}
+                    </span>
                   )}
                 </div>
 
+                <dl className="grid grid-cols-[110px_minmax(0,1fr)] gap-x-3 gap-y-2.5 text-sm [&_dt]:text-muted-foreground">
+                  <dt>E-mail</dt>
+                  <dd className="truncate font-semibold">
+                    {prospect.email ? (
+                      <a href={`mailto:${prospect.email}`} className="hover:underline">{prospect.email}</a>
+                    ) : "—"}
+                  </dd>
+                  <dt>Telefon</dt>
+                  <dd className="truncate font-semibold tabular-nums">
+                    {prospect.phone ? (
+                      <a href={`tel:${prospect.phone.replace(/\s/g, "")}`} className="hover:underline">{prospect.phone}</a>
+                    ) : "—"}
+                  </dd>
+                  {prospect.portalUrl && (
+                    <>
+                      <dt>Profil</dt>
+                      <dd className="min-w-0 font-semibold">
+                        <a href={prospect.portalUrl} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 text-teal hover:underline">
+                          <span className="truncate">{shortUrl(prospect.portalUrl)}</span>
+                          <ExternalLink className="size-3 shrink-0" />
+                        </a>
+                      </dd>
+                    </>
+                  )}
+                  {prospect.demoUrl && (
+                    <>
+                      <dt>Demo vizitka</dt>
+                      <dd className="min-w-0 font-semibold">
+                        <a href={prospect.demoUrl} target="_blank" rel="noopener noreferrer" className="flex min-w-0 items-center gap-1 text-teal hover:underline">
+                          <span className="truncate">{shortUrl(prospect.demoUrl)}</span>
+                          <ExternalLink className="size-3 shrink-0" />
+                        </a>
+                      </dd>
+                    </>
+                  )}
+                  <dt>Město</dt>
+                  <dd className="truncate font-semibold">{prospect.city || "—"}</dd>
+                  <dt className="self-center">Kategorie</dt>
+                  <dd className="min-w-0">
+                    {canAct ? (
+                      <CategorySelect value={category} onChange={saveCategory} disabled={acting} />
+                    ) : (
+                      <span className="font-semibold">{category || "—"}</span>
+                    )}
+                  </dd>
+                  <dt>Vlastník</dt>
+                  <dd className="truncate font-semibold">{owner?.displayName ?? "Volný"}</dd>
+                  <dt>Zdroj</dt>
+                  <dd className="truncate font-semibold">{sourceLabel}</dd>
+                  <dt>Poslední kontakt</dt>
+                  <dd className="font-semibold tabular-nums">{prospect.lastTouchAt ? formatDateTime(prospect.lastTouchAt) : "—"}</dd>
+                  {prospect.nextFollowUpAt && (
+                    <>
+                      <dt>Follow-up</dt>
+                      <dd className="font-semibold tabular-nums">{formatDate(prospect.nextFollowUpAt)}</dd>
+                    </>
+                  )}
+                </dl>
+
                 {canClaim && (
-                  <>
-                    <Separator className="my-4" />
-                    <Button onClick={handleClaim} disabled={claiming} className="w-full">
-                      <Hand className="mr-2 h-4 w-4" />
-                      {claiming ? "Zabírám..." : "Zabrat kontakt"}
-                    </Button>
-                  </>
+                  <Button onClick={handleClaim} disabled={claiming} variant="mint" className="mt-4 w-full rounded-[14px]">
+                    <Hand />
+                    {claiming ? "Zabírám..." : "Zabrat kontakt"}
+                  </Button>
                 )}
               </div>
 
-              {prospect.source === "web" && (
-                <WebInquiryCard
-                  inquiry={prospect.inquiry ?? null}
-                  attribution={prospect.attribution ?? null}
-                />
-              )}
-
               {!isTerminal && canAct && (
-                <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                    Akce
-                  </p>
+                <div className="animate-rise rounded-2xl border bg-card p-5 [--delay:160ms]">
                   {panel === "contact" ? (
                     <div className="space-y-4">
-                      <p className="font-medium">Zapsat kontakt</p>
+                      <h2 className="font-heading text-base font-extrabold">Zapsat kontakt</h2>
                       <div className="grid gap-4 sm:grid-cols-2">
                         <div className="space-y-2">
                           <Label>Kanál</Label>
@@ -723,7 +771,7 @@ export function ProspectDetailClient({
                         />
                       </div>
                       <div className="flex gap-2">
-                        <Button onClick={handleContact} disabled={acting}>
+                        <Button variant="mint" onClick={handleContact} disabled={acting}>
                           {acting ? "Ukládám..." : "Uložit"}
                         </Button>
                         <Button
@@ -740,9 +788,9 @@ export function ProspectDetailClient({
                     </div>
                   ) : panel === "status" ? (
                     <div className="space-y-4">
-                      <p className="font-medium">
+                      <h2 className="font-heading text-base font-extrabold">
                         {statusAction === "not_interested" ? "Nemá zájem" : "Nedostupný"}
-                      </p>
+                      </h2>
                       <div className="space-y-2">
                         <Label>Poznámka</Label>
                         <Input
@@ -769,91 +817,74 @@ export function ProspectDetailClient({
                     </div>
                   ) : (
                     <>
-                  <div className="grid grid-cols-2 gap-2">
-                    <Button onClick={() => setPanel("contact")} disabled={acting}>
-                      <Phone className="mr-2 h-4 w-4" />
-                      Zapsat kontakt
-                    </Button>
-                    <Button
-                      variant="outline"
-                      disabled={acting}
-                      nativeButton={false}
-                      render={<Link href={`/clients/new?prospectId=${prospect.id}`} />}
-                    >
-                      <UserPlus className="mr-2 h-4 w-4" />
-                      Vytvořit klienta
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setStatusAction("not_interested");
-                        setPanel("status");
-                      }}
-                      disabled={acting}
-                    >
-                      <ThumbsDown className="mr-2 h-4 w-4" />
-                      Nemá zájem
-                    </Button>
-                    <Button
-                      variant="outline"
-                      onClick={() => {
-                        setStatusAction("unreachable");
-                        setPanel("status");
-                      }}
-                      disabled={acting}
-                    >
-                      <UserX className="mr-2 h-4 w-4" />
-                      Nedostupný
-                    </Button>
-                  </div>
-                  {prospect.ownerUid && (isOwner || userRole === "admin") && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleRelease}
-                      disabled={acting}
-                      className="w-full"
-                    >
-                      <Unlock className="mr-2 h-4 w-4" />
-                      Uvolnit kontakt
-                    </Button>
-                  )}
+                      <h2 className="mb-3 font-heading text-base font-extrabold">Další krok</h2>
+                      <div className="grid grid-cols-2 gap-2">
+                        <Button variant="mint" onClick={() => setPanel("contact")} disabled={acting} className="col-span-2 rounded-[14px]">
+                          <Phone />
+                          Zapsat kontakt
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          disabled={acting}
+                          nativeButton={false}
+                          render={<Link href={`/clients/new?prospectId=${prospect.id}`} />}
+                        >
+                          <UserPlus />
+                          Vytvořit klienta
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setStatusAction("not_interested");
+                            setPanel("status");
+                          }}
+                          disabled={acting}
+                        >
+                          <ThumbsDown />
+                          Nemá zájem
+                        </Button>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setStatusAction("unreachable");
+                            setPanel("status");
+                          }}
+                          disabled={acting}
+                          className={canRelease ? undefined : "col-span-2"}
+                        >
+                          <UserX />
+                          Nedostupný
+                        </Button>
+                        {canRelease && (
+                          <Button variant="outline" size="sm" onClick={handleRelease} disabled={acting}>
+                            <Unlock />
+                            Uvolnit kontakt
+                          </Button>
+                        )}
+                      </div>
                     </>
                   )}
                 </div>
               )}
 
-              {isAdminOrMember && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleArchive}
-                  disabled={acting}
-                  className="w-full text-muted-foreground"
-                >
-                  <Archive className="mr-2 h-4 w-4" />
-                  Archivovat
-                </Button>
+              {prospect.source === "web" && (
+                <WebInquiryCard
+                  inquiry={prospect.inquiry ?? null}
+                  attribution={prospect.attribution ?? null}
+                />
               )}
-            </div>
-
-            {/* Pravý sloupec — aktivita */}
-            <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:col-span-2">
-              <ActivityTab
-                entityType="prospect"
-                entityId={prospect.id}
-                activities={activities}
-                loading={loadingActivity}
-              />
             </div>
           </div>
         </TabsContent>
 
         {/* ---------- TAB: OSLOVENÍ ---------- */}
-        <TabsContent value="outreach" className="mt-5 md:mt-6">
-          <div className="grid gap-6 lg:grid-cols-5">
+        <TabsContent value="outreach" className="mt-4">
+          <div className="grid gap-4 lg:grid-cols-5">
             {/* Nastavení odesílaného e-mailu */}
-            <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:col-span-2">
+            <div className="space-y-4 rounded-2xl border bg-card p-5 lg:col-span-2">
               <div className="space-y-2">
                 <Label>Šablona e-mailu</Label>
                 <Select
@@ -921,7 +952,7 @@ export function ProspectDetailClient({
               {isEditable && (
                 <>
                   <Separator />
-                  <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                  <p className="text-xs font-bold text-muted-foreground">
                     Obsah e-mailu
                   </p>
 
@@ -1166,9 +1197,9 @@ export function ProspectDetailClient({
             </div>
 
             {/* Živý náhled šablony, která se odešle — sticky přes výšku viewportu */}
-            <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:col-span-3 lg:sticky lg:top-6 lg:self-start">
+            <div className="space-y-3 rounded-2xl border bg-card p-5 lg:col-span-3 lg:sticky lg:top-[92px] lg:self-start">
               <div className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-bold text-muted-foreground">
                   Předmět
                 </p>
                 {templatesLoading ? (
@@ -1176,14 +1207,14 @@ export function ProspectDetailClient({
                 ) : previewSubject ? (
                   <p className="text-sm font-medium">{previewSubject}</p>
                 ) : (
-                  <p className="text-sm text-amber-600 dark:text-amber-400">
+                  <p className="text-sm text-st-yellow-fg">
                     Předmět není nastaven (Nastavení → Šablony)
                   </p>
                 )}
               </div>
 
               <div className="space-y-1">
-                <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
+                <p className="text-xs font-bold text-muted-foreground">
                   Náhled e-mailu
                 </p>
                 <div className="overflow-hidden rounded border bg-[#F1F5F9]">

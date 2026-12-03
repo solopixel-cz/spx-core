@@ -20,6 +20,8 @@ export function CompanyForm({ initial }: { initial: Partial<CompanyData> }) {
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<CompanyData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(companySchema),
     defaultValues: {
       vatNote: DEFAULT_VAT_NOTE,
@@ -50,7 +52,7 @@ export function CompanyForm({ initial }: { initial: Partial<CompanyData> }) {
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="name">Název dodavatele *</Label>
-            <Input id="name" {...register("name")} />
+            <Input id="name" aria-invalid={!!errors.name} {...register("name")} />
             {errors.name && (
               <p className="text-sm text-destructive">{errors.name.message}</p>
             )}
@@ -58,7 +60,7 @@ export function CompanyForm({ initial }: { initial: Partial<CompanyData> }) {
 
           <div className="space-y-2">
             <Label htmlFor="address">Adresa *</Label>
-            <Textarea id="address" rows={3} {...register("address")} />
+            <Textarea id="address" rows={3} aria-invalid={!!errors.address} {...register("address")} />
             {errors.address && (
               <p className="text-sm text-destructive">{errors.address.message}</p>
             )}
@@ -81,7 +83,7 @@ export function CompanyForm({ initial }: { initial: Partial<CompanyData> }) {
               <Input
                 id="bankAccount"
                 placeholder="123456789/0300"
-                {...register("bankAccount")}
+                aria-invalid={!!errors.bankAccount} {...register("bankAccount")}
               />
               {errors.bankAccount && (
                 <p className="text-sm text-destructive">
@@ -105,7 +107,7 @@ export function CompanyForm({ initial }: { initial: Partial<CompanyData> }) {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <Label htmlFor="email">E-mail</Label>
-              <Input id="email" type="email" {...register("email")} />
+              <Input id="email" type="email" aria-invalid={!!errors.email} {...register("email")} />
               {errors.email && (
                 <p className="text-sm text-destructive">{errors.email.message}</p>
               )}

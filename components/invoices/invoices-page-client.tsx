@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -11,9 +10,13 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableShell,
+  TableSummary,
+  TableKeysHint,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Plus, Download } from "lucide-react";
+import { AlarmClock, Download, FileText, Plus, Wallet } from "lucide-react";
+import { FilterBar, FilterChips, FilterSearch } from "@/components/filter-bar";
+import { KpiCard, KpiGrid } from "@/components/kpi-card";
 import {
   EntityCard,
   EntityCardEmpty,
@@ -95,85 +98,74 @@ export function InvoicesPageClient({
     { key: "issued", dir: "desc" },
   );
 
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+  const shown = q ? sorted.filter((i) => i.number.toLowerCase().includes(q) || i.clientName.toLowerCase().includes(q)) : sorted;
+  const invoiceWord = (n: number) => (n === 1 ? "faktura" : n >= 2 && n <= 4 ? "faktury" : "faktur");
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title="Fakturace"
         action={
-          <div className="flex gap-2">
+          <>
             <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/invoices/export" />}>
-              <Download className="mr-2 h-4 w-4" />
+              <Download />
               Export
             </Button>
-            <Button size="sm" nativeButton={false} render={<Link href="/invoices/new" />}>
-              <Plus className="mr-2 h-4 w-4" />
+            <Button nativeButton={false} render={<Link href="/invoices/new" />}>
+              <Plus />
               Nová faktura
             </Button>
-          </div>
+          </>
         }
       />
 
-      {/* Stats cards */}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 md:gap-4">
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Po splatnosti</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-destructive">
-              {stats.overdueCount}
-            </p>
-            <p className="text-sm text-muted-foreground">
-              {stats.overdueSum.toLocaleString("cs-CZ")} Kč
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Vystaveno tento měsíc</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold">
-              {stats.issuedThisMonthSum.toLocaleString("cs-CZ")} Kč
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Zaplaceno tento měsíc</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-2xl font-bold text-green-600">
-              {stats.paidThisMonthSum.toLocaleString("cs-CZ")} Kč
-            </p>
-          </CardContent>
-        </Card>
-      </div>
+      <KpiGrid className="xl:grid-cols-3">
+        <KpiCard
+          icon={AlarmClock}
+          label="Po splatnosti"
+          tone={stats.overdueCount > 0 ? "alert" : "default"}
+          value={formatAmount(stats.overdueSum)}
+          sub={`${stats.overdueCount} ${invoiceWord(stats.overdueCount)}`}
+          className="animate-rise [--delay:40ms]"
+        />
+        <KpiCard
+          icon={FileText}
+          label="Vystaveno tento měsíc"
+          value={formatAmount(stats.issuedThisMonthSum)}
+          className="animate-rise [--delay:80ms]"
+        />
+        <KpiCard
+          icon={Wallet}
+          label="Zaplaceno tento měsíc"
+          value={formatAmount(stats.paidThisMonthSum)}
+          className="animate-rise [--delay:120ms]"
+        />
+      </KpiGrid>
 
-      {/* Filtr */}
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as FilterKey)}>
-        <TabsList>
-          {FILTERS.map((f) => (
-            <TabsTrigger key={f.key} value={f.key}>
-              {f.label} <span className="ml-1 tabular-nums opacity-60">{counts[f.key]}</span>
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
+      <FilterBar>
+        <FilterChips
+          value={filter}
+          onChange={setFilter}
+          options={FILTERS.map((f) => ({ key: f.key, label: f.label, count: counts[f.key] }))}
+        />
+        <FilterSearch value={query} onChange={setQuery} placeholder="Číslo, klient…" className="sm:ml-auto" />
+      </FilterBar>
 
       {/* Mobil: karty */}
       <EntityCardList>
-        {filtered.length === 0 ? (
+        {shown.length === 0 ? (
           <EntityCardEmpty>Žádné faktury</EntityCardEmpty>
         ) : (
-          sorted.map((inv) => (
+          shown.map((inv) => (
             <EntityCard
               key={inv.id}
               href={`/invoices/${inv.id}`}
               className={inv.status === "overdue" ? "border-l-4 border-l-destructive" : undefined}
               title={inv.clientName}
               badge={<span className="font-semibold tabular-nums">{formatAmount(inv.amount)}</span>}
-              subtitle={<span className="font-mono text-xs">{inv.number}</span>}
+              subtitle={<span className="font-semibold tabular-nums">{inv.number}</span>}
             >
               <div className="mt-3 flex items-end justify-between gap-3">
                 <div className="space-y-2 text-sm">
@@ -188,34 +180,35 @@ export function InvoicesPageClient({
       </EntityCardList>
 
       {/* Desktop: tabulka */}
-      <div className="hidden rounded-xl border bg-card px-2 md:block">
+      <TableShell>
         <Table>
           <TableHeader>
             <TableRow>
-              <SortableHead sortKey="client" sort={sort} onSort={toggle}>Klient / číslo</SortableHead>
+              <TableHead>Číslo</TableHead>
+              <SortableHead sortKey="client" sort={sort} onSort={toggle}>Klient</SortableHead>
               <SortableHead sortKey="amount" sort={sort} onSort={toggle} className="text-right">Částka</SortableHead>
               <SortableHead sortKey="issued" sort={sort} onSort={toggle}>Vystaveno</SortableHead>
               <SortableHead sortKey="due" sort={sort} onSort={toggle}>Splatnost</SortableHead>
               <SortableHead sortKey="status" sort={sort} onSort={toggle}>Stav</SortableHead>
-              <TableHead className="text-right">Akce</TableHead>
+              <TableHead className="text-right"><span className="sr-only">Akce</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
-            {filtered.length === 0 ? (
+            {shown.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground">Žádné faktury</TableCell>
+                <TableCell colSpan={7} className="text-center text-muted-foreground">Žádné faktury</TableCell>
               </TableRow>
             ) : (
-              sorted.map((inv) => (
+              shown.map((inv) => (
                 <TableRow key={inv.id} href={`/invoices/${inv.id}`} className={overdueRowClass(inv.status)}>
                   <TableCell>
-                    <Link href={`/invoices/${inv.id}`} className="font-medium hover:underline">
-                      {inv.clientName}
+                    <Link href={`/invoices/${inv.id}`} className="font-bold tabular-nums hover:underline">
+                      {inv.number}
                     </Link>
-                    <div className="font-mono text-xs text-muted-foreground">{inv.number}</div>
                   </TableCell>
-                  <TableCell className="text-right font-semibold tabular-nums">{formatAmount(inv.amount)}</TableCell>
-                  <TableCell className="tabular-nums">{formatInvoiceDate(inv.issuedAt)}</TableCell>
+                  <TableCell className="max-w-[260px] truncate font-bold">{inv.clientName}</TableCell>
+                  <TableCell className="text-right font-bold tabular-nums">{formatAmount(inv.amount)}</TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">{formatInvoiceDate(inv.issuedAt)}</TableCell>
                   <TableCell>
                     <InvoiceDueCell dueAt={inv.dueAt} status={inv.status} />
                   </TableCell>
@@ -230,7 +223,11 @@ export function InvoicesPageClient({
             )}
           </TableBody>
         </Table>
-      </div>
+      </TableShell>
+
+      <TableSummary shown={shown.length} total={invoices.length}>
+        <TableKeysHint />
+      </TableSummary>
     </div>
   );
 }

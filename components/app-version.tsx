@@ -11,7 +11,7 @@ export function AppVersion({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "px-3 py-3 text-[11px] leading-tight text-sidebar-foreground/40",
+        "px-3 py-3 text-[11px] leading-tight text-[var(--sidebar-muted)]",
         className
       )}
     >

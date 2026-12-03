@@ -41,7 +41,7 @@ export function FormPage({
       <Breadcrumbs backHref={backHref} items={breadcrumbs} />
       <div className={cn("space-y-6", full ? undefined : wide ? "max-w-4xl" : "max-w-2xl")}>
         <div>
-          <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">
+          <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">
             {title}
           </h1>
           {description && (

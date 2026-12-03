@@ -1,7 +1,7 @@
 import { toast } from "sonner";
 
 /**
- * Toast s akcí „Vrátit zpět": náhrada za potvrzovací modál u měkkého mazání /
+ * Toast s akcí „Vrátit“: náhrada za potvrzovací modál u měkkého mazání /
  * archivace. Akce se provede rovnou (optimisticky) a uživatel ji může vzít zpět
  * z toastu. Bez modálového okna.
  */
@@ -12,9 +12,9 @@ export function toastWithUndo(opts: {
   duration?: number;
 }) {
   toast.success(opts.message, {
-    duration: opts.duration ?? 8000,
+    duration: opts.duration ?? 5000,
     action: {
-      label: opts.undoLabel ?? "Vrátit zpět",
+      label: opts.undoLabel ?? "Vrátit",
       onClick: () => {
         void opts.undo();
       },
@@ -24,7 +24,7 @@ export function toastWithUndo(opts: {
 
 /**
  * Odložené trvalé smazání s možností vrátit: položka hned zmizí z UI, smazání
- * na serveru (`commit`) proběhne až po zavření toastu. „Vrátit zpět" ho zruší
+ * na serveru (`commit`) proběhne až po zavření toastu. „Vrátit“ ho zruší
  * a zavolá `onUndo` (vrácení položky do UI). Pro kolekce bez archivu.
  */
 export function deferredDelete(opts: {
@@ -40,11 +40,11 @@ export function deferredDelete(opts: {
     void opts.commit();
   };
   toast.success(opts.message, {
-    duration: opts.duration ?? 6000,
+    duration: opts.duration ?? 5000,
     onAutoClose: finish,
     onDismiss: finish,
     action: {
-      label: "Vrátit zpět",
+      label: "Vrátit",
       onClick: () => {
         if (settled) return;
         settled = true;

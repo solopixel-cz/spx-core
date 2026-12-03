@@ -23,17 +23,20 @@ function Tabs({
   )
 }
 
+/**
+ * Záložky podle README: podtržení navy pod aktivní, počty vedle textu.
+ * Když se položky nevejdou (mobil), scrolluje se uvnitř se skrytým posuvníkem.
+ * `line` zůstává jako alias kvůli starším místům.
+ */
 const tabsListVariants = cva(
-  "group/tabs-list inline-flex w-fit items-center justify-center text-muted-foreground group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
+  "group/tabs-list inline-flex w-fit items-center text-muted-foreground group-data-vertical/tabs:h-fit group-data-vertical/tabs:flex-col",
   {
     variants: {
       variant: {
-        // Segmented control ve stylu iOS — pill kontejner, na mobilu přes
-        // celou šířku s vyšší dotykovou plochou. Když se položky nevejdou,
-        // scrolluje se uvnitř kontejneru (zarovnání doleva, skrytý scrollbar).
         default:
-          "rounded-full bg-foreground/[0.06] p-1 group-data-horizontal/tabs:h-10 max-sm:w-full max-sm:justify-start max-sm:overflow-x-auto max-sm:[scrollbar-width:none] max-sm:[&::-webkit-scrollbar]:hidden sm:group-data-horizontal/tabs:h-9",
-        line: "gap-1 rounded-none bg-transparent p-[3px] group-data-horizontal/tabs:h-8",
+          "max-w-full justify-start gap-5 overflow-x-auto border-b [scrollbar-width:none] group-data-horizontal/tabs:h-11 [&::-webkit-scrollbar]:hidden",
+        line:
+          "max-w-full justify-start gap-5 overflow-x-auto border-b [scrollbar-width:none] group-data-horizontal/tabs:h-11 [&::-webkit-scrollbar]:hidden",
       },
     },
     defaultVariants: {
@@ -62,10 +65,8 @@ function TabsTrigger({ className, ...props }: TabsPrimitive.Tab.Props) {
     <TabsPrimitive.Tab
       data-slot="tabs-trigger"
       className={cn(
-        "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 border border-transparent px-3.5 py-0.5 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2 aria-disabled:pointer-events-none aria-disabled:opacity-50 dark:text-muted-foreground dark:hover:text-foreground group-data-[variant=default]/tabs-list:rounded-full group-data-[variant=default]/tabs-list:data-active:shadow-sm group-data-[variant=line]/tabs-list:rounded-md group-data-[variant=line]/tabs-list:px-1.5 group-data-[variant=line]/tabs-list:data-active:shadow-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        "group-data-[variant=line]/tabs-list:bg-transparent group-data-[variant=line]/tabs-list:data-active:bg-transparent dark:group-data-[variant=line]/tabs-list:data-active:border-transparent dark:group-data-[variant=line]/tabs-list:data-active:bg-transparent",
-        "data-active:bg-background data-active:text-foreground dark:data-active:border-transparent dark:data-active:bg-foreground/10 dark:data-active:text-foreground",
-        "after:absolute after:bg-foreground after:opacity-0 after:transition-opacity group-data-horizontal/tabs:after:inset-x-0 group-data-horizontal/tabs:after:bottom-[-5px] group-data-horizontal/tabs:after:h-0.5 group-data-vertical/tabs:after:inset-y-0 group-data-vertical/tabs:after:-right-1 group-data-vertical/tabs:after:w-0.5 group-data-[variant=line]/tabs-list:data-active:after:opacity-100",
+        "relative -mb-px inline-flex h-full shrink-0 items-center justify-center gap-2 border-b-[2.5px] border-transparent px-1 text-[15px] font-semibold whitespace-nowrap text-muted-foreground transition-colors duration-150 outline-none group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start hover:text-foreground focus-visible:rounded-md focus-visible:ring-4 focus-visible:ring-ring/35 disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        "data-active:border-foreground data-active:text-foreground",
         className
       )}
       {...props}

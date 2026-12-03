@@ -41,6 +41,8 @@ export function CostServiceForm({ service }: { service?: CostService }) {
     watch,
     formState: { errors, isSubmitting },
   } = useForm<CostServiceFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(costServiceFormSchema),
     defaultValues: service
       ? {
@@ -95,7 +97,7 @@ export function CostServiceForm({ service }: { service?: CostService }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="costName">Služba *</Label>
-          <Input id="costName" placeholder="Vercel Pro" {...register("name")} />
+          <Input id="costName" placeholder="Vercel Pro" aria-invalid={!!errors.name} {...register("name")} />
           {errors.name && <p className="text-sm text-destructive">{errors.name.message}</p>}
         </div>
         <div className="space-y-2">
@@ -156,7 +158,7 @@ export function CostServiceForm({ service }: { service?: CostService }) {
                 : "Částka za měsíc *"}
         </Label>
         <div className="flex gap-2">
-          <Input id="costAmount" inputMode="decimal" placeholder="20" className="sm:max-w-48" {...register("amount")} />
+          <Input id="costAmount" inputMode="decimal" placeholder="20" className="sm:max-w-48" aria-invalid={!!errors.amount} {...register("amount")} />
           <Select
             items={currencyItems}
             value={currency}
@@ -186,13 +188,13 @@ export function CostServiceForm({ service }: { service?: CostService }) {
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-2">
           <Label htmlFor="costStartedAt">{billing === "once" ? "Datum platby *" : "Platíme od *"}</Label>
-          <Input id="costStartedAt" type="date" {...register("startedAt")} />
+          <Input id="costStartedAt" type="date" aria-invalid={!!errors.startedAt} {...register("startedAt")} />
           {errors.startedAt && <p className="text-sm text-destructive">{errors.startedAt.message}</p>}
         </div>
         {billing === "yearly" && (
           <div className="space-y-2">
             <Label htmlFor="costNextPayment">Příští platba *</Label>
-            <Input id="costNextPayment" type="date" {...register("nextPaymentAt")} />
+            <Input id="costNextPayment" type="date" aria-invalid={!!errors.nextPaymentAt} {...register("nextPaymentAt")} />
             {errors.nextPaymentAt && (
               <p className="text-sm text-destructive">{errors.nextPaymentAt.message}</p>
             )}

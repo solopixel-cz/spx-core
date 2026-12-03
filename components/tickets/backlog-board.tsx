@@ -15,8 +15,10 @@ import {
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
-import { GitPullRequest, MessageSquare, MoreHorizontal } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import Link from "next/link";
+import { CalendarDays, GitPullRequest, MessageSquare, MoreHorizontal, Plus } from "lucide-react";
+import { StatusBadge } from "@/components/status-badge";
+import { getStatusColor, statusDotClasses, ticketPriority, ticketStatus, ticketType, type StatusColor } from "@/lib/status";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -32,9 +34,7 @@ import {
   TICKET_STATUSES,
   ticketColumn,
   ticketPriorityLabels,
-  ticketPriorityVariants,
   ticketStatusLabels,
-  ticketTypeLabels,
 } from "@/lib/ticket-labels";
 
 export interface BoardTicket {
@@ -61,13 +61,8 @@ export interface BoardTicket {
 const DONE_RECENT_DAYS = 14;
 const PRIORITY_RANK: Record<string, number> = { urgent: 0, high: 1, medium: 2, low: 3 };
 
-const COLUMN_ACCENT: Record<string, string> = {
-  open: "bg-sky-500",
-  in_progress: "bg-violet-500",
-  code_review: "bg-indigo-500",
-  waiting_client: "bg-amber-500",
-  resolved: "bg-emerald-500",
-};
+const unreadBadge: Record<string, { label: string; color: StatusColor }> = { new: { label: "Nové", color: "mint" } };
+const hubBadge: Record<string, { label: string; color: StatusColor }> = { hub: { label: "HUB", color: "navy" } };
 
 function initials(name: string): string {
   const parts = name.split(" ").filter(Boolean);
@@ -159,18 +154,19 @@ export function BacklogBoard({
   };
 
   const active = activeId ? tickets.find((t) => t.id === activeId) : null;
+  const activeFrom = active ? ticketColumn(moved[active.id] ?? active.status) : null;
 
   return (
-    <DndContext sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
+    <DndContext id="backlog-board" sensors={sensors} onDragStart={onDragStart} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
       {/* Sloupce se roztáhnou na celou šířku, nejméně 20rem; co se nevejde, scrolluje do strany. */}
-      <div className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:snap-none md:px-0">
+      <div className="-mx-4 flex snap-x snap-mandatory items-start gap-3.5 overflow-x-auto px-4 pb-2 md:mx-0 md:snap-none md:px-0">
         {TICKET_STATUSES.map((status) => {
           const all = columns[status];
           const visible = status === "resolved" && !showOldDone ? all.filter((t) => !isOldDone(t)) : all;
           return (
-            <Column key={status} status={status} count={all.length}>
+            <Column key={status} status={status} count={all.length} dragFrom={activeFrom}>
               {visible.length === 0 && (
-                <p className="px-1 py-6 text-center text-xs text-muted-foreground">Nic tu není</p>
+                <p data-empty className="px-1 py-5 text-center text-[13px] text-muted-foreground">Nic tu není</p>
               )}
               {visible.map((t) => (
                 <DraggableCard
@@ -201,7 +197,7 @@ export function BacklogBoard({
           <CardBody
             ticket={active}
             assigneeName={active.assigneeUid ? userNames[active.assigneeUid] : undefined}
-            className="rotate-1 shadow-lg"
+            className="-translate-y-1 rotate-2 border-foreground shadow-[0_22px_40px_-24px_rgba(11,17,33,.5)]"
           />
         )}
       </DragOverlay>
@@ -209,22 +205,44 @@ export function BacklogBoard({
   );
 }
 
-function Column({ status, count, children }: { status: string; count: number; children: React.ReactNode }) {
+function Column({
+  status,
+  count,
+  dragFrom,
+  children,
+}: {
+  status: string;
+  count: number;
+  /** Sloupec, ze kterého se právě táhne (tam se „Pusť sem“ neukazuje). */
+  dragFrom: string | null;
+  children: React.ReactNode;
+}) {
   const { setNodeRef, isOver } = useDroppable({ id: status });
+  const color = getStatusColor(ticketStatus, status);
+  const dropHere = isOver && dragFrom !== null && dragFrom !== status;
   return (
     <section
       ref={setNodeRef}
-      className={cn(
-        "flex w-[82vw] max-w-sm shrink-0 snap-start flex-col gap-2 rounded-2xl bg-muted/50 p-2 transition-colors md:w-auto md:min-w-80 md:max-w-none md:grow md:basis-0",
-        isOver && "bg-primary/10 ring-2 ring-primary/30"
-      )}
+      className={cn(dropHere && "[&>[data-empty]]:hidden", "flex min-h-40 w-[82vw] max-w-sm shrink-0 snap-start flex-col gap-2.5 self-start rounded-[20px] bg-column p-2.5 md:w-auto md:min-w-64 md:max-w-none md:grow md:basis-0")}
     >
-      <header className="flex items-center gap-2 px-1.5 pt-1 pb-0.5">
-        <span className={cn("h-2 w-2 rounded-full", COLUMN_ACCENT[status])} />
-        <h2 className="text-sm font-semibold">{ticketStatusLabels[status]}</h2>
-        <span className="text-xs text-muted-foreground tabular-nums">{count}</span>
+      <header className="flex items-center gap-2 px-1.5 pt-1">
+        <i aria-hidden className={cn("block size-2 shrink-0 rotate-[8deg] rounded-[2px]", statusDotClasses[color])} />
+        <h2 className="truncate font-sans text-sm font-bold">{ticketStatusLabels[status]}</h2>
+        <span className="text-[13px] text-muted-foreground tabular-nums">{count}</span>
+        <Link
+          href="/backlog/new"
+          aria-label={`Nový ticket`}
+          className="ml-auto flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors duration-150 outline-none hover:bg-card hover:text-foreground focus-visible:ring-4 focus-visible:ring-ring/35"
+        >
+          <Plus className="size-4" />
+        </Link>
       </header>
       {children}
+      {dropHere && (
+        <div className="flex h-20 items-center justify-center rounded-[14px] border-2 border-dashed border-foreground bg-mint-soft text-[13px] font-bold text-teal">
+          Pusť sem
+        </div>
+      )}
     </section>
   );
 }
@@ -244,54 +262,54 @@ function DraggableCard({
 }) {
   const { setNodeRef, attributes, listeners, isDragging } = useDraggable({ id: ticket.id });
   return (
-    <div
-      ref={setNodeRef}
-      {...attributes}
-      {...listeners}
-      role="button"
-      onClick={onOpen}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") onOpen();
-      }}
-      className={cn("touch-manipulation outline-none", isDragging && "opacity-40")}
-    >
-      <CardBody
-        ticket={ticket}
-        assigneeName={assigneeName}
-        menu={
-          <DropdownMenu>
-            <DropdownMenuTrigger
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  className="-mt-1 -mr-1 shrink-0 text-muted-foreground"
-                  aria-label="Přesunout"
-                  // Menu nesmí spustit tažení ani otevřít detail.
-                  onPointerDown={(e) => e.stopPropagation()}
-                  onClick={(e) => e.stopPropagation()}
-                />
-              }
-            >
-              <MoreHorizontal className="h-4 w-4" />
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-44">
-              <DropdownMenuLabel>Přesunout do</DropdownMenuLabel>
-              {TICKET_STATUSES.filter((s) => s !== status).map((s) => (
-                <DropdownMenuItem
-                  key={s}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    onMove(s);
-                  }}
-                >
-                  {ticketStatusLabels[s]}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        }
-      />
+    // Menu „Přesunout“ leží vedle přetahovatelné karty, ne v ní (tlačítko nesmí být v tlačítku).
+    <div className={cn("relative transition-transform duration-150 hover:-translate-y-0.5", isDragging && "opacity-40")}>
+      <div
+        ref={setNodeRef}
+        {...attributes}
+        {...listeners}
+        role="button"
+        onClick={onOpen}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") onOpen();
+        }}
+        className="touch-manipulation rounded-[14px] outline-none focus-visible:ring-4 focus-visible:ring-ring/35"
+      >
+        <CardBody ticket={ticket} assigneeName={assigneeName} menu={<span aria-hidden="true" className="size-6 shrink-0" />} />
+      </div>
+      <div className="absolute top-3 right-2.5">
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button
+                variant="ghost"
+                size="icon-xs"
+                className="shrink-0 text-muted-foreground"
+                aria-label="Přesunout"
+                // Menu nesmí spustit tažení ani otevřít detail.
+                onPointerDown={(e) => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
+              />
+            }
+          >
+            <MoreHorizontal />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44">
+            <DropdownMenuLabel>Přesunout do</DropdownMenuLabel>
+            {TICKET_STATUSES.filter((s) => s !== status).map((s) => (
+              <DropdownMenuItem
+                key={s}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onMove(s);
+                }}
+              >
+                {ticketStatusLabels[s]}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
     </div>
   );
 }
@@ -308,27 +326,25 @@ function CardBody({
   className?: string;
 }) {
   return (
-    <article
-      className={cn(
-        "cursor-pointer rounded-xl border bg-card p-3 shadow-xs transition-colors select-none hover:border-primary/40",
-        className
-      )}
-    >
-      <div className="flex items-start gap-2">
-        <p className="line-clamp-3 min-w-0 flex-1 text-sm font-medium leading-snug">
-          {ticket.unread && <Badge className="mr-1.5 align-middle">Nové</Badge>}
-          {ticket.title}
-        </p>
+    <article className={cn("cursor-pointer rounded-[14px] border bg-card p-3.5 select-none", className)}>
+      {/* Typ a priorita, menu vpravo */}
+      <div className="flex items-start gap-1.5">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          {ticket.unread && <StatusBadge map={unreadBadge} value="new" />}
+          <StatusBadge map={ticketType} value={ticket.type} />
+          {(ticket.priority === "high" || ticket.priority === "urgent") && (
+            <StatusBadge map={ticketPriority} value={ticket.priority} />
+          )}
+          {ticket.fromHub && <StatusBadge map={hubBadge} value="hub" />}
+        </div>
         {menu}
       </div>
-      <div className="mt-1 flex items-baseline gap-2 text-xs">
-        <span className={cn("min-w-0 flex-1 truncate", ticket.clientId ? "text-foreground/80" : "text-muted-foreground italic")}>
-          {ticket.clientName}
-        </span>
-        <span className="shrink-0 text-muted-foreground tabular-nums" title="Založeno">
-          {formatDate(ticket.createdAt)}
-        </span>
-      </div>
+
+      <p className="mt-2 line-clamp-3 text-[14.5px] leading-snug font-bold">{ticket.title}</p>
+      <p className={cn("mt-1 truncate text-[13px]", ticket.clientId ? "text-muted-foreground" : "text-muted-foreground italic")}>
+        {ticket.clientName}
+      </p>
+
       {!!ticket.tags?.length && (
         <div className="mt-2 flex flex-wrap gap-1">
           {ticket.tags.map((t) => (
@@ -336,40 +352,39 @@ function CardBody({
           ))}
         </div>
       )}
-      <div className="mt-2.5 flex items-center gap-1.5">
-        <Badge variant={ticketPriorityVariants[ticket.priority] ?? "secondary"}>
-          {ticketPriorityLabels[ticket.priority] ?? ticket.priority}
-        </Badge>
-        <span className="truncate text-xs text-muted-foreground">{ticketTypeLabels[ticket.type] ?? ticket.type}</span>
-        {ticket.fromHub && (
-          <Badge variant="outline" className="shrink-0">
-            HUB
-          </Badge>
-        )}
+
+      <div className="mt-3 flex items-center gap-2.5 text-[12.5px] text-muted-foreground">
+        <span className="flex shrink-0 items-center gap-1 whitespace-nowrap tabular-nums" title="Založeno">
+          <CalendarDays className="size-3.5" />
+          {formatDate(ticket.createdAt)}
+        </span>
+        {ticket.priority === "low" || ticket.priority === "medium" ? (
+          <span className="min-w-0 truncate">{ticketPriorityLabels[ticket.priority]}</span>
+        ) : null}
         <span className="flex-1" />
         {!!ticket.commentCount && (
-          <span title="Zprávy v chatu" className="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground tabular-nums">
-            <MessageSquare className="h-3.5 w-3.5" />
+          <span title="Zprávy v chatu" className="flex shrink-0 items-center gap-0.5 tabular-nums">
+            <MessageSquare className="size-3.5" />
             {ticket.commentCount}
           </span>
         )}
         {!!ticket.prCount && (
-          <span title="Pull requesty" className="flex shrink-0 items-center gap-0.5 text-xs text-muted-foreground tabular-nums">
-            <GitPullRequest className="h-3.5 w-3.5" />
+          <span title="Pull requesty" className="flex shrink-0 items-center gap-0.5 tabular-nums">
+            <GitPullRequest className="size-3.5" />
             {ticket.prCount}
           </span>
         )}
         {assigneeName ? (
           <span
             title={assigneeName}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-primary/10 text-[10px] font-semibold text-primary"
+            className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-navy text-[11px] font-bold text-mint"
           >
             {initials(assigneeName)}
           </span>
         ) : (
           <span
             title="Nikdo nemá na starosti"
-            className="h-6 w-6 shrink-0 rounded-full border border-dashed border-muted-foreground/40"
+            className="size-8 shrink-0 rounded-[10px] border-[1.5px] border-dashed border-muted-foreground/40"
           />
         )}
       </div>

@@ -59,6 +59,8 @@ export function DomainForm({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<DomainFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(domainFormSchema),
     defaultValues: domain
       ? {
@@ -123,7 +125,7 @@ export function DomainForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="space-y-2">
         <Label htmlFor="domainName">Doména *</Label>
-        <Input id="domainName" placeholder="jmeno.cz" {...register("name")} />
+        <Input id="domainName" placeholder="jmeno.cz" aria-invalid={!!errors.name} {...register("name")} />
         {errors.name && (
           <p className="text-sm text-destructive">{errors.name.message}</p>
         )}
@@ -188,7 +190,7 @@ export function DomainForm({
           inputMode="decimal"
           placeholder="např. 289"
           className="sm:max-w-48"
-          {...register("price")}
+          aria-invalid={!!errors.price} {...register("price")}
         />
         {errors.price ? (
           <p className="text-sm text-destructive">{errors.price.message}</p>

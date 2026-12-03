@@ -8,8 +8,12 @@ import {
   TableCell,
   TableHeader,
   TableRow,
+  TableShell,
+  TableSummary,
+  TableKeysHint,
 } from "@/components/ui/table";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FilterBar, FilterChips } from "@/components/filter-bar";
+import { NameCell } from "@/components/name-cell";
 import { Skeleton } from "@/components/ui/skeleton";
 import { PageHeader } from "@/components/page-header";
 import {
@@ -20,6 +24,9 @@ import {
 import { useRefresh } from "@/components/refresh-context";
 import type { SubmissionView } from "@/lib/submission-view-model";
 import { SortableHead } from "@/components/sortable-head";
+import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
+import { Users } from "lucide-react";
 import { useTableSort } from "@/lib/use-table-sort";
 
 interface Submission extends SubmissionView {
@@ -92,7 +99,8 @@ export function SubmissionsPageClient() {
     return (
       <div className="space-y-6">
         <PageHeader title="Podklady" />
-        <Skeleton className="h-64 w-full rounded-xl" />
+        <Skeleton className="h-9 w-64 rounded-full" />
+        <Skeleton className="h-64 w-full rounded-2xl" />
       </div>
     );
   }
@@ -101,102 +109,109 @@ export function SubmissionsPageClient() {
     <div className="space-y-6">
       <PageHeader title="Podklady" />
 
-      <Tabs value={tab} onValueChange={(v) => changeTab(v as "new" | "processed")}>
-        <TabsList>
-          <TabsTrigger value="new">
-            Nové
-            {newSubmissions.length > 0 && (
-              <span className="ml-2 text-xs text-muted-foreground">
-                {newSubmissions.length}
-              </span>
-            )}
-          </TabsTrigger>
-          <TabsTrigger value="processed">
-            Zpracované
-            {processedSubmissions.length > 0 && (
-              <span className="ml-2 text-xs text-muted-foreground">
-                {processedSubmissions.length}
-              </span>
-            )}
-          </TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <FilterBar>
+        <FilterChips
+          value={tab}
+          onChange={changeTab}
+          options={[
+            { key: "new", label: "Nové", count: newSubmissions.length },
+            { key: "processed", label: "Zpracované", count: processedSubmissions.length },
+          ]}
+        />
+      </FilterBar>
 
-      {/* Mobil: karty */}
-      <EntityCardList>
-        {rows.length === 0 ? (
-          <EntityCardEmpty>
-            {tab === "new" ? "Žádné nové podklady" : "Žádné zpracované podklady"}
-          </EntityCardEmpty>
-        ) : (
-          sorted.map((s) => (
-            <EntityCard
-              key={s.id}
-              href={`/submissions/${s.id}`}
-              title={s.fullName}
-              subtitle={s.email}
-              meta={
-                <>
-                  {s.clientName && <span>{s.clientName}</span>}
-                  {s.createdAt && (
-                    <span>
-                      {new Date(s.createdAt).toLocaleDateString("cs-CZ")}
-                    </span>
-                  )}
-                </>
-              }
-            />
-          ))
-        )}
-      </EntityCardList>
-
-      {/* Desktop: tabulka */}
-      <div className="hidden rounded-xl border bg-card px-2 md:block">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <SortableHead sortKey="name" sort={sort} onSort={toggle}>Jméno</SortableHead>
-              <SortableHead sortKey="email" sort={sort} onSort={toggle}>E-mail</SortableHead>
-              <SortableHead sortKey="client" sort={sort} onSort={toggle}>Klient</SortableHead>
-              <SortableHead sortKey="created" sort={sort} onSort={toggle}>Odesláno</SortableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={4} className="text-center text-muted-foreground">
-                  {tab === "new" ? "Žádné nové podklady" : "Žádné zpracované podklady"}
-                </TableCell>
-              </TableRow>
-            ) : (
-              sorted.map((s) => (
-                <TableRow key={s.id} href={`/submissions/${s.id}`}>
-                  <TableCell className="font-medium">
-                    <Link href={`/submissions/${s.id}`} className="hover:underline">
-                      {s.fullName}
-                    </Link>
-                  </TableCell>
-                  <TableCell>{s.email}</TableCell>
-                  <TableCell>
-                    {s.clientName ? (
-                      <Link href={`/clients/${s.clientId}`} className="hover:underline">
-                        {s.clientName}
-                      </Link>
-                    ) : (
-                      "—"
+      {tab === "new" && rows.length === 0 ? (
+        <EmptyState
+          title="Žádné nové podklady"
+          description="Když klient pošle fotky a texty přes HUB, objeví se tady a v Kalendáři."
+          action={
+            <Button variant="outline" nativeButton={false} render={<Link href="/clients" />}>
+              <Users />
+              Klienti
+            </Button>
+          }
+        />
+      ) : (
+        <>
+        {/* Mobil: karty */}
+        <EntityCardList>
+          {rows.length === 0 ? (
+            <EntityCardEmpty>
+              {tab === "new" ? "Žádné nové podklady" : "Žádné zpracované podklady"}
+            </EntityCardEmpty>
+          ) : (
+            sorted.map((s) => (
+              <EntityCard
+                key={s.id}
+                href={`/submissions/${s.id}`}
+                title={s.fullName}
+                subtitle={s.email}
+                meta={
+                  <>
+                    {s.clientName && <span>{s.clientName}</span>}
+                    {s.createdAt && (
+                      <span>
+                        {new Date(s.createdAt).toLocaleDateString("cs-CZ")}
+                      </span>
                     )}
-                  </TableCell>
-                  <TableCell>
-                    {s.createdAt
-                      ? new Date(s.createdAt).toLocaleDateString("cs-CZ")
-                      : "—"}
+                  </>
+                }
+              />
+            ))
+          )}
+        </EntityCardList>
+
+        {/* Desktop: tabulka */}
+        <TableShell>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <SortableHead sortKey="name" sort={sort} onSort={toggle}>Jméno</SortableHead>
+                <SortableHead sortKey="email" sort={sort} onSort={toggle}>E-mail</SortableHead>
+                <SortableHead sortKey="client" sort={sort} onSort={toggle}>Klient</SortableHead>
+                <SortableHead sortKey="created" sort={sort} onSort={toggle}>Odesláno</SortableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.length === 0 ? (
+                <TableRow>
+                  <TableCell colSpan={4} className="text-center text-muted-foreground">
+                    {tab === "new" ? "Žádné nové podklady" : "Žádné zpracované podklady"}
                   </TableCell>
                 </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              ) : (
+                sorted.map((s) => (
+                  <TableRow key={s.id} href={`/submissions/${s.id}`}>
+                    <TableCell>
+                      <NameCell name={s.fullName || s.email || "?"} href={`/submissions/${s.id}`} />
+                    </TableCell>
+                    <TableCell className="text-muted-foreground">{s.email}</TableCell>
+                    <TableCell>
+                      {s.clientName ? (
+                        <Link href={`/clients/${s.clientId}`} className="font-semibold hover:underline">
+                          {s.clientName}
+                        </Link>
+                      ) : (
+                        "—"
+                      )}
+                    </TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">
+                      {s.createdAt
+                        ? new Date(s.createdAt).toLocaleDateString("cs-CZ")
+                        : "—"}
+                    </TableCell>
+                  </TableRow>
+                ))
+              )}
+            </TableBody>
+          </Table>
+        </TableShell>
+
+        <TableSummary shown={sorted.length} total={submissions.length}>
+          <TableKeysHint />
+        </TableSummary>
+        </>
+      )}
     </div>
   );
 }

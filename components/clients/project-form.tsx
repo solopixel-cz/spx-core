@@ -67,6 +67,8 @@ export function ProjectForm({
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ProjectFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(projectFormSchema),
     defaultValues: project
       ? {
@@ -124,7 +126,7 @@ export function ProjectForm({
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="space-y-2">
         <Label htmlFor="projectTitle">Název *</Label>
-        <Input id="projectTitle" placeholder="např. Marketingový prospekt A5" {...register("title")} />
+        <Input id="projectTitle" placeholder="např. Marketingový prospekt A5" aria-invalid={!!errors.title} {...register("title")} />
         {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
       </div>
       <div className="space-y-2">

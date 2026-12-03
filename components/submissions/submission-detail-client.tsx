@@ -116,7 +116,7 @@ export function SubmissionDetailClient({ submission: s }: { submission: Submissi
       <Breadcrumbs backHref="/submissions" items={[{ label: "Podklady", href: "/submissions" }, { label: name }]} />
 
       {/* Hero — kdo, stav, kontakty, akce */}
-      <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+      <div className="rounded-2xl border bg-card p-4 md:p-6">
         <div className="flex items-start gap-3 md:gap-4">
           {s.profileImageUrl ? (
             <a href={s.profileImageUrl} target="_blank" rel="noopener noreferrer" className="shrink-0" title="Otevřít fotku v plné velikosti">
@@ -189,7 +189,7 @@ export function SubmissionDetailClient({ submission: s }: { submission: Submissi
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t pt-4">
           <Button variant="outline" size="sm" onClick={handleCopy} aria-live="polite">
             {copied ? (
-              <Check className="mr-2 h-4 w-4 text-emerald-600" />
+              <Check className="mr-2 h-4 w-4 text-st-green-fg" />
             ) : (
               <Copy className="mr-2 h-4 w-4" />
             )}
@@ -214,7 +214,7 @@ export function SubmissionDetailClient({ submission: s }: { submission: Submissi
           className={cn(
             "rounded-2xl border p-4 text-sm",
             missingRequired.length > 0
-              ? "border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"
+              ? "border-st-yellow-dot/50 bg-st-yellow-bg text-st-yellow-fg"
               : "bg-card"
           )}
         >
@@ -222,7 +222,7 @@ export function SubmissionDetailClient({ submission: s }: { submission: Submissi
             {missingRequired.length > 0 ? (
               <AlertTriangle className="h-4 w-4 shrink-0" />
             ) : (
-              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-600" />
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-st-green-fg" />
             )}
             {missingRequired.length > 0
               ? `Chybí povinné: ${missingRequired.join(", ")}`
@@ -315,7 +315,7 @@ export function SubmissionDetailClient({ submission: s }: { submission: Submissi
               <span
                 className={cn(
                   "text-xs",
-                  aboutLength >= ABOUT_RECOMMENDED ? "text-muted-foreground" : "text-amber-600 dark:text-amber-400"
+                  aboutLength >= ABOUT_RECOMMENDED ? "text-muted-foreground" : "text-st-yellow-fg"
                 )}
               >
                 {aboutLength} znaků · doporučeno aspoň {ABOUT_RECOMMENDED}
@@ -365,7 +365,7 @@ function SectionCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("rounded-2xl border bg-card p-4 shadow-xs md:p-5", className)}>
+    <section className={cn("rounded-2xl border bg-card p-4 md:p-5", className)}>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-semibold">
           {title}
@@ -418,7 +418,7 @@ function FieldRow({
     <div className={cn(block ? "space-y-1" : "grid gap-1 sm:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] sm:gap-4")}>
       <dt>
         <span className="text-muted-foreground">{labelText}</span>
-        {hint && <span className="block text-xs text-muted-foreground/70">{hint}</span>}
+        {hint && <span className="block text-xs text-muted-foreground">{hint}</span>}
       </dt>
       <dd className="min-w-0">{content}</dd>
     </div>
@@ -427,9 +427,9 @@ function FieldRow({
 
 function Missing({ required }: { required?: boolean }) {
   return required ? (
-    <span className="text-amber-600 dark:text-amber-400">Chybí (povinné)</span>
+    <span className="text-st-yellow-fg">Chybí (povinné)</span>
   ) : (
-    <span className="italic text-muted-foreground/70">Nevyplněno</span>
+    <span className="italic text-muted-foreground">Nevyplněno</span>
   );
 }
 

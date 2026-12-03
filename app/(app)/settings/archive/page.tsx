@@ -27,7 +27,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { EmptyState } from "@/components/empty-state";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { formatDate } from "@/lib/format";
-import { RotateCcw, Trash2, Archive } from "lucide-react";
+import { RotateCcw, Trash2 } from "lucide-react";
 
 interface ArchivedItem {
   id: string;
@@ -160,7 +160,7 @@ export default function ArchivPage() {
         items={[{ label: "Nastavení", href: "/settings" }, { label: "Archiv" }]}
       />
       <div className="flex items-center gap-2">
-        <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">Archiv</h1>
+        <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">Archiv</h1>
       </div>
 
       <div className="flex items-center gap-4">
@@ -176,7 +176,7 @@ export default function ArchivPage() {
           </ConfirmButton>
         )}
         <Select value={typeFilter} onValueChange={(val: string | null) => val && setTypeFilter(val)}>
-          <SelectTrigger className="w-40">
+          <SelectTrigger className="w-40" aria-label="Typ záznamu">
             <SelectValue placeholder="Typ" />
           </SelectTrigger>
           <SelectContent>
@@ -189,7 +189,7 @@ export default function ArchivPage() {
       </div>
 
       {filtered.length === 0 ? (
-        <EmptyState icon={Archive} title="Archiv je prázdný" description="Žádné archivované záznamy" />
+        <EmptyState title="Archiv je prázdný" description="Sem se přesune, co archivuješ u klientů, oslovení a v Backlogu. Odsud to jde zase obnovit." />
       ) : (
         <div className="rounded-md border">
           <Table>
@@ -211,6 +211,7 @@ export default function ArchivPage() {
                     <Checkbox
                       checked={selected.has(`${item.collection}-${item.id}`)}
                       onCheckedChange={() => toggleSelect(`${item.collection}-${item.id}`)}
+                      aria-label={`Vybrat: ${item.name}`}
                     />
                   </TableCell>
                   <TableCell className="font-medium">{item.name}</TableCell>

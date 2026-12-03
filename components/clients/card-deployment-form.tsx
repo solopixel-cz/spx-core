@@ -181,8 +181,8 @@ export function CardDeploymentForm({
       {(!vercel || status !== "live") && (
         <div className="grid gap-3 lg:grid-cols-2">
           {!vercel && (
-            <p className="flex items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
-              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+            <p className="flex items-start gap-2.5 rounded-lg border border-st-yellow-dot/40 bg-st-yellow-dot/10 p-3 text-sm">
+              <TriangleAlert className="mt-0.5 h-4 w-4 shrink-0 text-st-yellow-fg" />
               <span>
                 Vercel zatím není napojený (chybí env). Nastavení se uloží jen do CRM a do Vercelu se propíše
                 po napojení přes „Synchronizovat všechny vizitky“.
@@ -239,7 +239,7 @@ export function CardDeploymentForm({
                           onClick={() => setPrimary(host)}
                           className={cn(
                             "shrink-0 rounded p-1",
-                            isPrimary ? "text-amber-500" : "text-muted-foreground/40 hover:text-muted-foreground"
+                            isPrimary ? "text-st-yellow-fg" : "text-muted-foreground/40 hover:text-muted-foreground"
                           )}
                         >
                           <Star className={cn("h-4 w-4", isPrimary && "fill-current")} />

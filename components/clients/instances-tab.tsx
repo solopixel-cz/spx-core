@@ -82,7 +82,7 @@ export function InstancesTab({
         <EntityCardEmpty>Žádná vizitka ani web</EntityCardEmpty>
       ) : (
         <>
-        <div className="hidden overflow-x-auto rounded-xl border bg-card px-2 md:block">
+        <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
           <Table>
             <TableHeader>
               <TableRow>

@@ -93,6 +93,8 @@ export function TicketForm({
   const [links, setLinks] = useState<string[]>(ticket?.links ?? []);
 
   const form = useForm<TicketFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(ticketFormSchema) as any,
     defaultValues: ticket
@@ -240,13 +242,13 @@ export function TicketForm({
 
       <div className="space-y-2">
         <Label htmlFor="ticketTitle">Titul *</Label>
-        <Input id="ticketTitle" autoFocus={!isEdit} {...register("title")} />
+        <Input id="ticketTitle" autoFocus={!isEdit} aria-invalid={!!errors.title} {...register("title")} />
         {errors.title && <p className="text-sm text-destructive">{errors.title.message}</p>}
       </div>
 
       <div className="space-y-2">
         <Label htmlFor="ticketDesc">Popis *</Label>
-        <Textarea id="ticketDesc" rows={5} {...register("description")} />
+        <Textarea id="ticketDesc" rows={5} aria-invalid={!!errors.description} {...register("description")} />
         {errors.description && (
           <p className="text-sm text-destructive">{errors.description.message}</p>
         )}

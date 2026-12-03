@@ -15,16 +15,21 @@ export async function GET(request: Request) {
     const q = norm((searchParams.get("q") ?? "").trim());
 
     if (!q || q.length < 2) {
-      return NextResponse.json({ clients: [], tickets: [], prospects: [] });
+      return NextResponse.json({ clients: [], tickets: [], prospects: [], invoices: [], domains: [] });
     }
 
     const db = getAdminFirestore();
-    const [clientsSnap, ticketsSnap, prospectsSnap, instancesSnap] = await Promise.all([
+    // Faktury a domény vidí jen admin a member (stejně jako v menu).
+    const finance = user.role !== "sales";
+    const [clientsSnap, ticketsSnap, prospectsSnap, instancesSnap, invoicesSnap, domainsSnap] = await Promise.all([
       db.collection("clients").get(),
       db.collection("tickets").get(),
       db.collection("prospects").get(),
       db.collection("instances").get(),
+      finance ? db.collection("invoices").get() : null,
+      finance ? db.collection("domains").get() : null,
     ]);
+    const clientName = new Map(clientsSnap.docs.map((doc) => [doc.id, doc.data().name as string]));
 
     // Adresy vizitek a webů klienta: klienta najde i doména („lukas-kaleta.cz“).
     const hostsByClient = new Map<string, string[]>();
@@ -82,7 +87,36 @@ export async function GET(request: Request) {
         status: doc.data().status,
       }));
 
-    return NextResponse.json({ clients, tickets, prospects });
+    // Faktura podle čísla (i bez pomlčky = VS) nebo jména klienta, nejnovější první.
+    const qDigits = q.replace(/\D/g, "");
+    const invoices = (invoicesSnap?.docs ?? [])
+      .filter((doc) => {
+        const d = doc.data();
+        if (d.deletedAt) return false;
+        const number = norm(d.number);
+        return number.includes(q) || (qDigits.length >= 3 && number.replace(/\D/g, "").includes(qDigits)) ||
+          norm(clientName.get(d.clientId as string)).includes(q);
+      })
+      .sort((a, b) => String(b.data().number ?? "").localeCompare(String(a.data().number ?? ""), "cs", { numeric: true }))
+      .slice(0, 3)
+      .map((doc) => ({
+        id: doc.id,
+        number: (doc.data().number as string | undefined) ?? null,
+        clientName: clientName.get(doc.data().clientId as string) ?? null,
+        amount: (doc.data().amount as number | undefined) ?? 0,
+        status: doc.data().status as string,
+      }));
+
+    const domains = (domainsSnap?.docs ?? [])
+      .filter((doc) => !doc.data().deletedAt && norm(doc.data().name).includes(q))
+      .slice(0, 5)
+      .map((doc) => ({
+        id: doc.id,
+        name: doc.data().name as string,
+        renewalAt: (doc.data().renewalAt as { toDate?: () => Date } | undefined)?.toDate?.()?.toISOString() ?? null,
+      }));
+
+    return NextResponse.json({ clients, tickets, prospects, invoices, domains });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown error";
     return NextResponse.json({ error: message }, { status: 500 });

@@ -102,12 +102,12 @@ export default async function CampaignDetailPage({
       </div>
 
       {pending.length > 0 && d.status !== "sending" && (
-        <div className="flex flex-col gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-amber-700 dark:bg-amber-950">
+        <div className="flex flex-col gap-3 rounded-2xl border border-st-yellow-dot/50 bg-st-yellow-bg p-4 sm:flex-row sm:items-center sm:justify-between">
           <div className="text-sm">
-            <p className="font-medium text-amber-900 dark:text-amber-200">
+            <p className="font-medium text-st-yellow-fg">
               {pending.length === 1 ? "1 člověku" : `${pending.length} lidem`} ze seznamu e-mail neodešel
             </p>
-            <p className="mt-0.5 text-amber-800/80 dark:text-amber-300/80">{pending.map((t) => t.name || t.email).join(", ")}</p>
+            <p className="mt-0.5 text-st-yellow-fg/80">{pending.map((t) => t.name || t.email).join(", ")}</p>
           </div>
           <CampaignResendButton campaignId={id} count={pending.length} />
         </div>

@@ -29,7 +29,7 @@ export function Breadcrumbs({
     <nav
       aria-label="Drobečková navigace"
       className={cn(
-        "flex flex-wrap items-center gap-1.5 text-sm text-muted-foreground",
+        "flex flex-wrap items-center gap-1.5 text-[13.5px] text-muted-foreground",
         className
       )}
     >

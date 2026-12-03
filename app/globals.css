@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* spec/ obsahuje předlohy (.dc.html) a poznámky, Tailwind z nich nesmí brát třídy */
+@source not "../spec";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -7,9 +9,9 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-sans);
-  --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-saira);
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-bricolage), var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-hand: var(--font-caveat), cursive;
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -40,96 +42,193 @@
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  /* Barvy rodiny SoloPixel */
+  --color-navy: var(--navy);
+  --color-mint: var(--mint);
+  --color-mint-soft: var(--mint-soft);
+  --color-teal: var(--teal);
+  --color-beige: var(--beige);
+  --color-mark: var(--mark);
+  --color-mark-foreground: var(--mark-foreground);
+  --color-hover: var(--hover);
+  --color-table-head: var(--table-head);
+  --color-column: var(--column);
+  /* Barvy stavů (pilulky, výstrahy): bg-st-yellow-bg, text-st-yellow-fg, border-st-yellow-dot/40 */
+  --color-st-yellow-bg: var(--st-yellow-bg);
+  --color-st-yellow-fg: var(--st-yellow-fg);
+  --color-st-yellow-dot: var(--st-yellow-dot);
+  --color-st-green-bg: var(--st-green-bg);
+  --color-st-green-fg: var(--st-green-fg);
+  --color-st-green-dot: var(--st-green-dot);
+  --color-st-red-bg: var(--st-red-bg);
+  --color-st-red-fg: var(--st-red-fg);
+  --color-st-red-dot: var(--st-red-dot);
+  --color-st-blue-bg: var(--st-blue-bg);
+  --color-st-blue-fg: var(--st-blue-fg);
+  --color-st-blue-dot: var(--st-blue-dot);
+  --color-st-mint-bg: var(--st-mint-bg);
+  --color-st-mint-fg: var(--st-mint-fg);
+  --color-st-gray-bg: var(--st-gray-bg);
+  --color-st-gray-fg: var(--st-gray-fg);
+  --color-st-gray-dot: var(--st-gray-dot);
+  /* Zaoblení podle README: pilulka stavu 8, pole 12, karta a tabulka 20, okno 24 */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 14px;
+  --radius-2xl: 20px;
+  --radius-3xl: 24px;
+  --radius-4xl: 28px;
+  --ease-pixel: cubic-bezier(0.2, 0.9, 0.3, 1);
 }
 
 /*
- * Brand theme podle solopixel.cz:
- * neutrály = slate (lehce modré), akcent = teal (#14b8a6 / #5eead4),
- * dark mode = navy #0b1220 s mint primary.
+ * Design systém SPX Core (spec/design/core/README.md, bod 1).
+ * Navy = text a hlavní akce, mint = signál (nové, vybrané, tady je potřeba něco udělat),
+ * teal = odkazy a růst, béžová = tipy. Mint nikdy jako barva textu na bílé.
  */
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.208 0.042 265.755);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.208 0.042 265.755);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.208 0.042 265.755);
-  /* Teal-600 for AA contrast on white */
-  --primary: oklch(0.6 0.118 184.7);
-  --primary-foreground: oklch(1 0 0);
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.279 0.041 260.031);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: oklch(0.97 0.014 181);
-  --accent-foreground: oklch(0.372 0.044 257.287);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: oklch(0.6 0.118 184.7);
-  --chart-1: oklch(0.6 0.118 184.7);
-  --chart-2: oklch(0.777 0.152 181.912);
-  --chart-3: oklch(0.554 0.046 257.417);
-  --chart-4: oklch(0.372 0.044 257.287);
-  --chart-5: oklch(0.855 0.138 181.071);
-  --radius: 0.625rem;
-  /* Plátno aplikace (menu, lišta, pozadí stránek): světle šedá s nádechem primární teal.
-     Bílé jsou jen povrchy s obsahem (bg-card: tabulky, karty, formuláře). */
-  --canvas: oklch(0.974 0.003 200);
-  --sidebar: var(--canvas);
-  --sidebar-foreground: oklch(0.372 0.044 257.287);
-  --sidebar-primary: oklch(0.6 0.118 184.7);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.93 0.025 181);
-  --sidebar-accent-foreground: oklch(0.35 0.08 181);
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: oklch(0.6 0.118 184.7);
+  --navy: #0b1121;
+  --mint: #5eead4;
+  --mint-soft: #eaf8f4;
+  --teal: #0f766e;
+  --beige: #eceae4;
+  /* Čtvereček v primárním tlačítku a zaškrtávátku: mint na navy, v tmavém navy na mint */
+  --mark: #5eead4;
+  --mark-foreground: #0b1121;
+
+  --background: #f4f7f6;
+  --foreground: #0b1121;
+  --card: #ffffff;
+  --card-foreground: #0b1121;
+  --popover: #ffffff;
+  --popover-foreground: #0b1121;
+  --primary: #0b1121;
+  --primary-foreground: #ffffff;
+  --secondary: #f1f4f3;
+  --secondary-foreground: #0b1121;
+  --muted: #f1f4f3;
+  --muted-foreground: #656c79; /* README #6B7280, o odstín tmavší kvůli kontrastu 4,5:1 na ploše */
+  --accent: #f1f4f3;
+  --accent-foreground: #0b1121;
+  --destructive: #b42318;
+  --border: #e4e9e7;
+  /* Okraj polí a sekundárních tlačítek (1,5 px) */
+  --input: #d5dcd9;
+  --ring: #5eead4;
+  --hover: #f7faf9;
+  --table-head: #fafbfb;
+  --column: #eef2f0;
+  --chart-1: #0b1121;
+  --chart-2: #5eead4;
+  --chart-3: #0f766e;
+  --chart-4: #9aa5ae;
+  --chart-5: #f2b544;
+  --radius: 0.75rem;
+  /* Plátno pod obsahem (pozadí stránky, horní lišta) */
+  --canvas: var(--background);
+  --sidebar: #ffffff;
+  --sidebar-foreground: #374151;
+  --sidebar-primary: #0b1121;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f1f4f3;
+  --sidebar-accent-foreground: #0b1121;
+  --sidebar-border: #e4e9e7;
+  --sidebar-ring: #5eead4;
+  --sidebar-muted: #656c79; /* stejně jako --muted-foreground */
+  --sidebar-badge: #eaf8f4;
+  --sidebar-badge-foreground: #0f766e;
+
+  /* Stavy (StatusBadge): jedna paleta pro celé CRM, viz lib/status.ts */
+  --st-blue-bg: #eef2ff;
+  --st-blue-fg: #3730a3;
+  --st-blue-dot: #6366f1;
+  --st-yellow-bg: #fef6e4;
+  --st-yellow-fg: #92600e;
+  --st-yellow-dot: #f2b544;
+  --st-mint-bg: #eaf8f4;
+  --st-mint-fg: #0f766e;
+  --st-mint-dot: #5eead4;
+  --st-navy-bg: #0b1121;
+  --st-navy-fg: #ffffff;
+  --st-navy-dot: #5eead4;
+  --st-green-bg: #e7f6ec;
+  --st-green-fg: #166534;
+  --st-green-dot: #22c55e;
+  --st-red-bg: #fff1f1;
+  --st-red-fg: #b42318;
+  --st-red-dot: #f97066;
+  --st-gray-bg: #f1f3f2;
+  --st-gray-fg: #4b5563;
+  --st-gray-dot: #9aa5ae;
 }
 
 .dark {
-  /* Navy #0b1220 — pozadí solopixel.cz */
-  --background: oklch(0.18 0.04 265);
-  --foreground: oklch(0.968 0.007 247.896);
-  /* Slate-900 karty */
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.968 0.007 247.896);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.968 0.007 247.896);
-  /* Mint teal-300 #5eead4 — hlavní akcent solopixel.cz */
-  --primary: oklch(0.855 0.138 181.071);
-  --primary-foreground: oklch(0.18 0.04 265);
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.968 0.007 247.896);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.279 0.041 260.031);
-  --accent-foreground: oklch(0.968 0.007 247.896);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.855 0.138 181.071);
-  --chart-1: oklch(0.855 0.138 181.071);
-  --chart-2: oklch(0.704 0.14 182.503);
-  --chart-3: oklch(0.704 0.04 256.788);
-  --chart-4: oklch(0.554 0.046 257.417);
-  --chart-5: oklch(0.446 0.043 257.281);
-  /* Plátno a menu: temnější navy než karty */
-  --canvas: oklch(0.16 0.035 265);
-  --sidebar: var(--canvas);
-  --sidebar-foreground: oklch(0.869 0.022 252.894);
-  --sidebar-primary: oklch(0.855 0.138 181.071);
-  --sidebar-primary-foreground: oklch(0.18 0.04 265);
-  --sidebar-accent: oklch(0.855 0.138 181.071 / 12%);
-  --sidebar-accent-foreground: oklch(0.9 0.09 180);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.855 0.138 181.071);
+  --mint-soft: rgba(94, 234, 212, 0.12);
+  --teal: #5eead4;
+  --beige: #1b2335;
+  --mark: #0b1121;
+  --mark-foreground: #5eead4;
+
+  --background: #0a0f1c;
+  --foreground: #f1f4f8;
+  --card: #111a2b;
+  --card-foreground: #f1f4f8;
+  --popover: #111a2b;
+  --popover-foreground: #f1f4f8;
+  --primary: #5eead4;
+  --primary-foreground: #0b1121;
+  --secondary: #1b2335;
+  --secondary-foreground: #f1f4f8;
+  --muted: #1b2335;
+  --muted-foreground: #8fa0b5;
+  --accent: #1b2335;
+  --accent-foreground: #f1f4f8;
+  --destructive: #f97066;
+  --border: #1f2a3f;
+  --input: #2a3750;
+  --ring: #5eead4;
+  --hover: #162034;
+  --table-head: #0f1727;
+  --column: #0d1524;
+  --chart-1: #5eead4;
+  --chart-2: #f1f4f8;
+  --chart-3: #2dd4bf;
+  --chart-4: #8fa0b5;
+  --chart-5: #f2b544;
+  --sidebar: #0b1121;
+  --sidebar-foreground: #c8d0dc;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #0b1121;
+  --sidebar-accent: rgba(255, 255, 255, 0.06);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #1b2335;
+  --sidebar-ring: #5eead4;
+  --sidebar-muted: #6f8099;
+  --sidebar-badge: rgba(94, 234, 212, 0.14);
+  --sidebar-badge-foreground: #5eead4;
+
+  --st-blue-bg: rgba(99, 102, 241, 0.16);
+  --st-blue-fg: #a5b4fc;
+  --st-blue-dot: #818cf8;
+  --st-yellow-bg: rgba(242, 181, 68, 0.14);
+  --st-yellow-fg: #f6c86b;
+  --st-yellow-dot: #f2b544;
+  --st-mint-bg: rgba(94, 234, 212, 0.12);
+  --st-mint-fg: #5eead4;
+  --st-mint-dot: #5eead4;
+  --st-navy-bg: #5eead4;
+  --st-navy-fg: #0b1121;
+  --st-navy-dot: #0b1121;
+  --st-green-bg: rgba(34, 197, 94, 0.14);
+  --st-green-fg: #86efac;
+  --st-green-dot: #22c55e;
+  --st-red-bg: rgba(249, 112, 102, 0.14);
+  --st-red-fg: #fda29b;
+  --st-red-dot: #f97066;
+  --st-gray-bg: rgba(154, 165, 174, 0.14);
+  --st-gray-fg: #b6c0cb;
+  --st-gray-dot: #9aa5ae;
 }
 
 @layer base {
@@ -142,20 +241,134 @@
   html {
     @apply font-sans;
   }
-  /* Nadpisy brandovým fontem Saira (solopixel.cz) */
+  /* Nadpisy: Bricolage Grotesque 800 */
   h1,
   h2,
   h3 {
-    @apply font-heading;
+    @apply font-heading font-extrabold;
+  }
+  /* Čísla vždy tabulární */
+  table,
+  input[type="number"] {
+    font-variant-numeric: tabular-nums;
   }
 }
 
-/* Dashboard: jemný nástup karet a proužků. Konečný stav je vidět i bez animace;
-   kdo má v systému omezený pohyb, animace nedostane. Zpoždění přes --delay. */
+/*
+ * Primární tlačítko: navy pilulka, ikona vlevo v mint čtverečku, který při najetí
+ * vyskočí jako pixel v logu. Mimo vrstvy, ať přebije velikost ikony z utilit
+ * (`h-4 w-4 mr-2` u ikon v tlačítkách). Ikona za textem: `data-icon="inline-end"`.
+ */
+[data-slot="button"][data-variant="default"]:not([data-size^="icon"]):has(> svg:first-child:not([data-icon="inline-end"])) {
+  padding-left: 6px;
+}
+[data-slot="button"][data-variant="default"]:not([data-size^="icon"]) > svg:first-child:not([data-icon="inline-end"]) {
+  width: 26px;
+  height: 26px;
+  margin-right: 2px;
+  padding: 5px;
+  border-radius: 8px;
+  background: var(--mark);
+  color: var(--mark-foreground);
+  transition: transform 200ms var(--ease-pixel);
+}
+[data-slot="button"][data-size="sm"][data-variant="default"] > svg:first-child:not([data-icon="inline-end"]) {
+  width: 24px;
+  height: 24px;
+  padding: 4.5px;
+  border-radius: 7px;
+}
+[data-slot="button"][data-variant="default"]:hover > svg:first-child:not([data-icon="inline-end"]):not(.animate-spin) {
+  transform: translate(2px, -3px) rotate(7deg);
+}
+
+/* Boční panel: mřížka zaoblených čtverců z loga v dolním rohu */
+.sidebar-grid {
+  pointer-events: none;
+  position: absolute;
+  right: -60px;
+  bottom: -60px;
+  width: 260px;
+  height: 260px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Crect x='4' y='4' width='44' height='44' rx='12' fill='none' stroke='%230B1121' stroke-opacity='.05' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+/* Na nízké obrazovce by mřížka ležela pod položkami menu */
+@media (max-height: 940px) {
+  .sidebar-grid {
+    display: none;
+  }
+}
+.dark .sidebar-grid {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='52' height='52'%3E%3Crect x='4' y='4' width='44' height='44' rx='12' fill='none' stroke='%23FFFFFF' stroke-opacity='.06' stroke-width='1.5'/%3E%3C/svg%3E");
+}
+
+/* ---------- Pohyb (README, bod 4): krátký, jen transform a opacity ---------- */
+
+/* Načtení stránky: zvednutí o 6 px. Zpoždění přes --delay (40 ms po sobě). */
 @keyframes rise-in {
   from {
     opacity: 0;
     transform: translateY(6px);
+  }
+}
+/* Změna stavu: pilulka poskočí */
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+/* Čtvereček stavu se pootočí o 8° */
+@keyframes pop-dot {
+  0% {
+    transform: scale(0.6) rotate(0);
+  }
+  60% {
+    transform: scale(1.3) rotate(8deg);
+  }
+  100% {
+    transform: scale(1) rotate(8deg);
+  }
+}
+/* Skeleton: jemný lesk */
+@keyframes shimmer {
+  from {
+    background-position: -400px 0;
+  }
+  to {
+    background-position: 400px 0;
+  }
+}
+/* Panel zprava */
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+/* Okno: objeví se a zvětší z 0,98 */
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+/* Toast: vyjede zespodu */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+/* Graf: sloupec vyroste zdola */
+@keyframes grow-y {
+  from {
+    transform: scaleY(0);
   }
 }
 @keyframes meter-grow {
@@ -163,18 +376,67 @@
     transform: scaleX(0);
   }
 }
+
+/* Prázdný stav: mint pixel vyskočí z mřížky (jako pixel v logu) */
+@keyframes pixel-pop {
+  0% {
+    transform: none;
+  }
+  60% {
+    transform: translate(3px, -5px) rotate(10deg);
+  }
+  100% {
+    transform: translate(2px, -3px) rotate(7deg);
+  }
+}
+
 @utility animate-rise {
-  animation: rise-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: rise-in 320ms var(--ease-pixel) both;
+  animation-delay: var(--delay, 0ms);
+}
+@utility animate-pixel-pop {
+  animation: pixel-pop 400ms var(--ease-pixel) 250ms both;
+}
+@utility animate-pop {
+  animation: pop 300ms var(--ease-pixel);
+}
+@utility animate-pop-dot {
+  animation: pop-dot 300ms var(--ease-pixel) both;
+}
+@utility animate-shimmer {
+  background-image: linear-gradient(90deg, transparent 0, color-mix(in oklab, var(--card) 70%, transparent) 50%, transparent 100%);
+  background-size: 400px 100%;
+  background-repeat: no-repeat;
+  animation: shimmer 1.3s linear infinite;
+}
+@utility animate-slide-in {
+  animation: slide-in-right 350ms var(--ease-pixel) both;
+}
+@utility animate-scale-in {
+  animation: scale-in 200ms var(--ease-pixel) both;
+}
+@utility animate-toast-in {
+  animation: toast-in 250ms var(--ease-pixel) both;
+}
+@utility animate-grow {
+  transform-origin: bottom;
+  animation: grow-y 400ms var(--ease-pixel) both;
   animation-delay: var(--delay, 0ms);
 }
 @utility animate-meter {
   transform-origin: left;
-  animation: meter-grow 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: meter-grow 0.9s var(--ease-pixel) both;
   animation-delay: var(--delay, 150ms);
 }
+
+/* Kdo má v systému omezený pohyb, nedostane animace ani přechody. */
 @media (prefers-reduced-motion: reduce) {
-  .animate-rise,
-  .animate-meter {
-    animation: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
   }
 }

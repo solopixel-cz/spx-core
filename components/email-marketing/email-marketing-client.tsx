@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { KpiCard } from "@/components/kpi-card";
 import { PageHeader } from "@/components/page-header";
 import {
   EntityCard,
@@ -76,19 +77,7 @@ function StatTile({
   label: string;
   value: number | string;
 }) {
-  return (
-    <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-5">
-      <div className="flex items-center gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-          <Icon className="h-5 w-5" />
-        </div>
-        <div className="min-w-0">
-          <p className="text-2xl font-bold leading-tight">{value}</p>
-          <p className="truncate text-xs text-muted-foreground">{label}</p>
-        </div>
-      </div>
-    </div>
-  );
+  return <KpiCard icon={Icon} label={label} value={value} />;
 }
 
 function pct(part: number, whole: number): string {
@@ -151,7 +140,7 @@ export function EmailMarketingClient({
   );
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader title="Email marketing" />
 
       <Tabs value={tab} onValueChange={(v) => setTab(v as string)}>
@@ -164,17 +153,17 @@ export function EmailMarketingClient({
 
         {/* ---------- PŘEHLED ---------- */}
         <TabsContent value="overview" className="mt-5 space-y-6 md:mt-6">
-          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
             <StatTile icon={Send} label="Kampaně" value={counts.campaigns} />
             <StatTile icon={FileCode} label="Šablony" value={counts.templates} />
             <StatTile icon={Users2} label="Seznamy" value={counts.lists} />
             <StatTile icon={Contact} label="Dostupné kontakty" value={counts.contacts} />
           </div>
 
-          <div className="rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+          <div className="rounded-2xl border bg-card p-5">
             <div className="mb-4 flex items-center gap-2">
               <BarChart3 className="h-5 w-5 text-muted-foreground" />
-              <h2 className="text-lg font-semibold">Statistiky kampaní</h2>
+              <h2 className="text-lg tracking-[-0.3px]">Statistiky kampaní</h2>
             </div>
             {overview.sent === 0 ? (
               <p className="text-sm text-muted-foreground">
@@ -183,24 +172,24 @@ export function EmailMarketingClient({
               </p>
             ) : (
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-                <div className="rounded-lg border bg-muted/30 p-3">
-                  <p className="text-xl font-bold">{overview.sent}</p>
+                <div className="rounded-xl bg-muted p-3.5">
+                  <p className="font-heading text-2xl font-extrabold tabular-nums">{overview.sent}</p>
                   <p className="text-xs text-muted-foreground">Odesláno</p>
                 </div>
-                <div className="rounded-lg border bg-muted/30 p-3">
-                  <p className="text-xl font-bold">{overview.delivered}</p>
+                <div className="rounded-xl bg-muted p-3.5">
+                  <p className="font-heading text-2xl font-extrabold tabular-nums">{overview.delivered}</p>
                   <p className="text-xs text-muted-foreground">
                     Doručeno · {pct(overview.delivered, overview.sent)}
                   </p>
                 </div>
-                <div className="rounded-lg border bg-muted/30 p-3">
-                  <p className="text-xl font-bold">{overview.opened}</p>
+                <div className="rounded-xl bg-muted p-3.5">
+                  <p className="font-heading text-2xl font-extrabold tabular-nums">{overview.opened}</p>
                   <p className="text-xs text-muted-foreground">
                     Otevřeno · {pct(overview.opened, overview.sent)}
                   </p>
                 </div>
-                <div className="rounded-lg border bg-muted/30 p-3">
-                  <p className="text-xl font-bold">{overview.clicked}</p>
+                <div className="rounded-xl bg-muted p-3.5">
+                  <p className="font-heading text-2xl font-extrabold tabular-nums">{overview.clicked}</p>
                   <p className="text-xs text-muted-foreground">
                     Prokliky · {pct(overview.clicked, overview.sent)}
                   </p>
@@ -218,7 +207,7 @@ export function EmailMarketingClient({
               nativeButton={false}
               render={<Link href="/email-marketing/campaigns/new" />}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus />
               Nová kampaň
             </Button>
           </div>
@@ -245,7 +234,7 @@ export function EmailMarketingClient({
             )}
           </EntityCardList>
 
-          <div className="hidden rounded-xl border bg-card px-2 md:block">
+          <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -323,7 +312,7 @@ export function EmailMarketingClient({
               nativeButton={false}
               render={<Link href="/email-marketing/new" />}
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus />
               Nová šablona
             </Button>
           </div>
@@ -344,7 +333,7 @@ export function EmailMarketingClient({
             )}
           </EntityCardList>
 
-          <div className="hidden rounded-xl border bg-card px-2 md:block">
+          <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>
@@ -382,7 +371,7 @@ export function EmailMarketingClient({
         <TabsContent value="lists" className="mt-5 space-y-4 md:mt-6">
           <div className="flex justify-end">
             <Button size="sm" nativeButton={false} render={<Link href="/email-marketing/lists/new" />}>
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus />
               Nový seznam
             </Button>
           </div>
@@ -403,7 +392,7 @@ export function EmailMarketingClient({
             )}
           </EntityCardList>
 
-          <div className="hidden rounded-xl border bg-card px-2 md:block">
+          <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
             <Table>
               <TableHeader>
                 <TableRow>
