@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useFormRouter } from "@/components/form-modal";
+import { FieldError } from "@/components/ui/field-error";
 import { toast } from "sonner";
 import { FormActions } from "@/components/form-actions";
 import { Input } from "@/components/ui/input";
@@ -36,6 +37,17 @@ interface ProspectSavedValues {
 /**
  * Formulář kontaktu z Oslovení na routách `/prospects/new` a `/prospects/[id]/edit`.
  */
+/** Co je na e-mailu špatně (prázdný je v pořádku, není povinný). */
+function emailProblem(value: string): string | null {
+  const v = value.trim();
+  if (!v) return null;
+  if (!v.includes("@")) return "Chybí zavináč, např. jana@firma.cz";
+  const domain = v.split("@")[1] ?? "";
+  if (!domain.includes(".")) return "Doplň doménu, např. .cz";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)) return "Zkontroluj e-mail, např. jana@firma.cz";
+  return null;
+}
+
 export function ProspectForm({
   prospect,
   backHref,
@@ -55,10 +67,16 @@ export function ProspectForm({
   const [category, setCategory] = useState(prospect?.category ?? "");
   const [portalUrl, setPortalUrl] = useState(prospect?.portalUrl ?? "");
   const [demoUrl, setDemoUrl] = useState(prospect?.demoUrl ?? "");
+  // Prázdné povinné jméno je chyba až po odeslání nebo po prvním psaní (okno samo zaměří
+  // první pole, chyba hned po přesunu fokusu by strašila). Špatný e-mail se ukáže po opuštění pole.
+  const [touched, setTouched] = useState({ name: false, email: false });
+  const nameError = touched.name && !name.trim() ? "Vyplň jméno" : null;
+  const emailError = touched.email ? emailProblem(email) : null;
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!name.trim()) return;
+    setTouched({ name: true, email: true });
+    if (!name.trim() || emailProblem(email)) return;
     setSaving(true);
 
     try {
@@ -124,15 +142,21 @@ export function ProspectForm({
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} noValidate className="space-y-5">
       <div className="space-y-2">
         <Label htmlFor="prospect-name">Jméno *</Label>
         <Input
           id="prospect-name"
           value={name}
-          onChange={(e) => setName(e.target.value)}
+          onChange={(e) => {
+            setName(e.target.value);
+            setTouched((t) => (t.name ? t : { ...t, name: true }));
+          }}
+          aria-invalid={!!nameError}
+          aria-describedby={nameError ? "prospect-name-error" : undefined}
           required
         />
+        <FieldError id="prospect-name-error">{nameError}</FieldError>
       </div>
       <div className="space-y-2">
         <Label htmlFor="prospect-company">Firma</Label>
@@ -150,7 +174,11 @@ export function ProspectForm({
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
+            onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+            aria-invalid={!!emailError}
+            aria-describedby={emailError ? "prospect-email-error" : undefined}
           />
+          <FieldError id="prospect-email-error">{emailError}</FieldError>
         </div>
         <div className="space-y-2">
           <Label htmlFor="prospect-phone">Telefon</Label>
@@ -196,7 +224,6 @@ export function ProspectForm({
       <FormActions
         cancelHref={backHref}
         submitting={saving}
-        disabled={!name.trim()}
         submitLabel={isEdit ? "Uložit" : "Vytvořit"}
       />
     </form>

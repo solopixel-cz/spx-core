@@ -84,7 +84,7 @@ export function EntityCard({
   return (
     <div
       className={cn(
-        "relative min-w-0 rounded-2xl border bg-card p-4 shadow-xs transition-all",
+        "relative min-w-0 rounded-2xl border bg-card p-4 transition-all",
         interactive &&
           "hover:border-primary/40 active:scale-[0.98] active:bg-muted/40",
         className

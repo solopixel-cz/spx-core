@@ -149,7 +149,7 @@ export function CategorySelect({
           onValueChange={(val) => val && onChange(val === NONE ? "" : val)}
           disabled={disabled}
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="w-full" aria-label="Kategorie">
             <SelectValue placeholder="Bez kategorie" />
           </SelectTrigger>
           <SelectContent>

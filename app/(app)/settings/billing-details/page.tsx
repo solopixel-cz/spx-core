@@ -19,7 +19,7 @@ export default async function FakturacniUdajePage() {
       />
       <div className="flex items-start gap-2">
         <div>
-          <h1 className="font-heading text-2xl font-bold">Fakturační údaje</h1>
+          <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">Fakturační údaje</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Údaje dodavatele na fakturách — hlavička dokladu, platební údaje a QR
             platba. CRM je od teď jediná evidence faktur (bez Fakturoidu).

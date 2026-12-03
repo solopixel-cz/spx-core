@@ -180,7 +180,7 @@ export default function UzivatelePage() {
       />
       <div className="flex items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
-          <h1 className="font-heading text-2xl font-bold tracking-tight md:text-3xl">Uživatelé</h1>
+          <h1 className="font-heading text-[28px] leading-[1.05] font-extrabold tracking-[-1px] md:text-[32px]">Uživatelé</h1>
         </div>
         <Button size="sm" nativeButton={false} render={<Link href="/settings/users/new" />}>
           <Plus className="mr-2 h-4 w-4" />
@@ -216,7 +216,7 @@ export default function UzivatelePage() {
                       handleChangeRole(user.id, val as "admin" | "member" | "sales")
                     }
                   >
-                    <SelectTrigger className="h-8 w-36">
+                    <SelectTrigger className="h-8 w-36" aria-label={`Role: ${user.displayName}`}>
                       {actingKey === `${user.id}-role` && <Loader2 className="mr-1 h-3 w-3 animate-spin" />}
                       <SelectValue />
                     </SelectTrigger>

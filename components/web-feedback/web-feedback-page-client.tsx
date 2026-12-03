@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Monitor, Smartphone } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -12,12 +11,15 @@ import {
   TableHead,
   TableHeader,
   TableRow,
+  TableShell,
+  TableSummary,
 } from "@/components/ui/table";
+import { FilterBar, FilterChips, FilterSearch } from "@/components/filter-bar";
 import { EntityCard, EntityCardEmpty, EntityCardList } from "@/components/entity-card";
 import { PageHeader } from "@/components/page-header";
+import { EmptyState } from "@/components/empty-state";
 import { attributionSummary, DIRECT_SOURCE, sourceLabel } from "@/lib/attribution";
 import { durationLabel, FEEDBACK_REASONS, reasonLabel, type WebFeedbackRow } from "@/lib/web-feedback";
-import { cn } from "@/lib/utils";
 
 function fmtDate(iso: string | null): string {
   if (!iso) return "–";
@@ -86,55 +88,40 @@ export function WebFeedbackPageClient({ rows }: { rows: WebFeedbackRow[] }) {
     );
   }, [rows, reason, textOnly, query]);
 
-  const chip = (active: boolean) =>
-    cn(
-      "rounded-full border px-3 py-1 text-sm transition-colors",
-      active ? "border-primary bg-primary text-primary-foreground" : "hover:border-primary/40",
+
+  if (rows.length === 0) {
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Zpětná vazba z webu" />
+        <EmptyState
+          title="Web zatím nic nehlásil"
+          description="Odchodový dotaz se na webu ukáže, když návštěvník odchází (jednou za 30 dní). Odpovědi se objeví tady."
+        />
+      </div>
     );
+  }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader title="Zpětná vazba z webu" />
 
-      <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs">
-        {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            Zatím žádné odpovědi. Dotaz se na webu ukáže, když návštěvník odchází (jednou za 30 dní).
-          </p>
-        ) : (
-          <>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="w-28 shrink-0 text-xs font-medium text-muted-foreground">Podle důvodu</span>
-              <button type="button" onClick={() => setReason("all")} className={chip(reason === "all")}>
-                Vše <span className="tabular-nums opacity-70">{rows.length}</span>
-              </button>
-              {groups.map((g) => (
-                <button
-                  key={g.key}
-                  type="button"
-                  onClick={() => setReason(reason === g.key ? "all" : g.key)}
-                  className={chip(reason === g.key)}
-                >
-                  {g.label} <span className="tabular-nums opacity-70">{g.count}</span>
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="w-28 shrink-0 text-xs font-medium text-muted-foreground">Odpověď</span>
-              <button type="button" onClick={() => setTextOnly(!textOnly)} className={chip(textOnly)}>
-                Jen s textem <span className="tabular-nums opacity-70">{withText}</span>
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-
-      <Input
-        placeholder="Hledat v textu, kontaktu, stránce…"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        className="sm:max-w-xs"
-      />
+      {rows.length > 0 && (
+        <FilterBar>
+          <FilterChips
+            label="Podle důvodu"
+            value={reason}
+            onChange={(k) => setReason(reason === k && k !== "all" ? "all" : k)}
+            options={[{ key: "all", label: "Vše", count: rows.length }, ...groups]}
+          />
+          <FilterChips
+            label="Odpověď"
+            value={textOnly ? "text" : "any"}
+            onChange={() => setTextOnly(!textOnly)}
+            options={[{ key: "text", label: "Jen s textem", count: withText }]}
+          />
+          <FilterSearch value={query} onChange={setQuery} placeholder="Hledat v textu, kontaktu, stránce…" className="sm:ml-auto" />
+        </FilterBar>
+      )}
 
       {/* Mobil: karty */}
       <EntityCardList>
@@ -166,7 +153,7 @@ export function WebFeedbackPageClient({ rows }: { rows: WebFeedbackRow[] }) {
       </EntityCardList>
 
       {/* Desktop: tabulka */}
-      <div className="hidden rounded-xl border bg-card px-2 md:block">
+      <TableShell>
         <Table>
           <TableHeader>
             <TableRow>
@@ -192,7 +179,7 @@ export function WebFeedbackPageClient({ rows }: { rows: WebFeedbackRow[] }) {
                   <TableCell>
                     <div className="flex items-center gap-2">
                       <DeviceIcon device={r.device} />
-                      {r.reason === "jine" ? <Badge variant="secondary">{reasonLabel(r.reason)}</Badge> : reasonLabel(r.reason)}
+                      {r.reason === "jine" ? <Badge variant="secondary">{reasonLabel(r.reason)}</Badge> : <span className="font-semibold">{reasonLabel(r.reason)}</span>}
                     </div>
                   </TableCell>
                   <TableCell className="whitespace-normal">
@@ -209,7 +196,9 @@ export function WebFeedbackPageClient({ rows }: { rows: WebFeedbackRow[] }) {
             )}
           </TableBody>
         </Table>
-      </div>
+      </TableShell>
+
+      <TableSummary shown={filtered.length} total={rows.length} />
     </div>
   );
 }

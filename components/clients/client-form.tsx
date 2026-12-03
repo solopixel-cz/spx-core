@@ -45,6 +45,8 @@ export function ClientForm({ defaultValues, prospectId, cancelHref }: ClientForm
     reset,
     formState: { errors, isSubmitting },
   } = useForm<ClientFormData>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(clientFormSchema),
     defaultValues: {
       status: "onboarding",
@@ -112,7 +114,7 @@ export function ClientForm({ defaultValues, prospectId, cancelHref }: ClientForm
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">{isCompany ? "Název firmy *" : "Jméno a příjmení *"}</Label>
-          <Input id="name" {...register("name")} />
+          <Input id="name" aria-invalid={!!errors.name} {...register("name")} />
           {errors.name && (
             <p className="text-sm text-destructive">
               {errors.name.message}
@@ -174,7 +176,7 @@ export function ClientForm({ defaultValues, prospectId, cancelHref }: ClientForm
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="email">{isCompany ? "E-mail kontaktu *" : "E-mail *"}</Label>
-          <Input id="email" type="email" {...register("email")} />
+          <Input id="email" type="email" aria-invalid={!!errors.email} {...register("email")} />
           {errors.email && (
             <p className="text-sm text-destructive">
               {errors.email.message}

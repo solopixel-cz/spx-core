@@ -31,7 +31,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-navy/35 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -58,8 +58,9 @@ function DialogContent({
           // Přechod (slide zdola + fade) přes Base UI starting/ending style — stejně jako Sheet.
           "transition duration-200 ease-out data-starting-style:translate-y-full data-starting-style:opacity-0 data-ending-style:translate-y-full data-ending-style:opacity-0",
           // Desktop (sm+): klasický vycentrovaný modál se zjemněným zoomem.
-          "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[85dvh] sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:pb-4",
-          "sm:data-starting-style:translate-y-[-50%] sm:data-starting-style:scale-95 sm:data-ending-style:translate-y-[-50%] sm:data-ending-style:scale-95",
+          "sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-h-[85dvh] sm:max-w-sm sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[24px] sm:pb-4 sm:shadow-[0_30px_60px_-30px_rgba(11,17,33,0.45)]",
+          // Okno se objeví a zvětší z 0,98 (README, bod 4).
+          "sm:data-starting-style:translate-y-[-50%] sm:data-starting-style:scale-[0.98] sm:data-ending-style:translate-y-[-50%] sm:data-ending-style:scale-[0.98]",
           className
         )}
         {...props}
@@ -108,7 +109,7 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-[24px] border-t bg-table-head p-4 sm:flex-row sm:justify-end",
         className
       )}
       {...props}

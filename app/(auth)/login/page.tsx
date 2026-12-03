@@ -32,6 +32,8 @@ export default function LoginPage() {
     getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginForm>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(loginSchema),
   });
 
@@ -119,7 +121,7 @@ export default function LoginPage() {
                   autoComplete="username"
                   autoFocus
                   placeholder="vy@solopixel.cz"
-                  {...register("email")}
+                  aria-invalid={!!errors.email} {...register("email")}
                 />
                 {errors.email && (
                   <p className="text-sm text-destructive">
@@ -145,7 +147,7 @@ export default function LoginPage() {
                     type={showPassword ? "text" : "password"}
                     autoComplete="current-password"
                     className="pr-10"
-                    {...register("password")}
+                    aria-invalid={!!errors.password} {...register("password")}
                   />
                   <button
                     type="button"

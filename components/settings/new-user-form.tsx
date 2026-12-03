@@ -46,6 +46,8 @@ export function NewUserForm() {
     watch,
     formState: { errors, isSubmitting },
   } = useForm<AddUserForm>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     resolver: zodResolver(addUserSchema),
     defaultValues: { role: "member" },
   });
@@ -106,12 +108,12 @@ export function NewUserForm() {
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
       <div className="space-y-2">
         <Label htmlFor="email">E-mail</Label>
-        <Input id="email" type="email" autoFocus {...register("email")} />
+        <Input id="email" type="email" autoFocus aria-invalid={!!errors.email} {...register("email")} />
         {errors.email && <p className="text-sm text-destructive">{errors.email.message}</p>}
       </div>
       <div className="space-y-2">
         <Label htmlFor="displayName">Jméno</Label>
-        <Input id="displayName" {...register("displayName")} />
+        <Input id="displayName" aria-invalid={!!errors.displayName} {...register("displayName")} />
         {errors.displayName && (
           <p className="text-sm text-destructive">{errors.displayName.message}</p>
         )}

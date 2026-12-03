@@ -81,11 +81,11 @@ export function HubInviteForm({
   return (
     <div className="space-y-5">
       {invitedAt && !confirmed && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm dark:border-amber-700 dark:bg-amber-950">
-          <p className="font-medium text-amber-800 dark:text-amber-300">
+        <div className="rounded-lg border border-st-yellow-dot/50 bg-st-yellow-bg p-3 text-sm">
+          <p className="font-medium text-st-yellow-fg">
             Pozvánka už byla poslána {new Date(invitedAt).toLocaleDateString("cs-CZ")}.
           </p>
-          <p className="mt-1 text-amber-700 dark:text-amber-400">
+          <p className="mt-1 text-st-yellow-fg">
             Opravdu chcete poslat znovu?
           </p>
         </div>

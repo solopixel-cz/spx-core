@@ -7,6 +7,8 @@ import { loadCostData } from "@/lib/cost-routes";
 import { addDays, loadCalendarEvents, pragueDay, type CalendarEvent } from "@/lib/calendar";
 import { normalizeSubmission, type RawSubmission } from "@/lib/submission-view-model";
 import { greetingName } from "@/lib/vocative";
+import { Suspense } from "react";
+import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 
 const TERMINAL_PROSPECT = ["converted", "not_interested", "unreachable"];
 const DONE_TICKET = ["resolved", "closed"];
@@ -20,7 +22,16 @@ const czDate = (d: Date) => d.toLocaleDateString("cs-CZ", { day: "numeric", mont
  * na odpověď) a přehled pro řízení (peníze, klienti, obchod, provoz). Obchodník
  * vidí jen své klienty a oslovení, bez peněz a provozu.
  */
-export default async function DashboardPage() {
+export default function DashboardPage() {
+  // Data se načítají několik sekund: do té doby skeleton celého rozložení.
+  return (
+    <Suspense fallback={<DashboardSkeleton />}>
+      <DashboardContent />
+    </Suspense>
+  );
+}
+
+async function DashboardContent() {
   const user = await requireAuth();
   const db = getAdminFirestore();
   const isSales = user.role === "sales";
@@ -116,6 +127,9 @@ export default async function DashboardPage() {
     followUpsOverdue: followUps.filter((f) => f.day < today).length,
     fresh: prospects.filter((d) => d.data().status === "new").length,
     inProgress: prospects.filter((d) => ["contacted", "responding"].includes(d.data().status as string)).length,
+    byStatus: Object.fromEntries(
+      (["new", "contacted", "responding", "converted"] as const).map((s) => [s, prospects.filter((d) => d.data().status === s).length])
+    ) as DashboardData["sales"]["byStatus"],
     openProjects: openProjects.length,
     openProjectsValue: openProjects.reduce((sum, d) => sum + ((d.data().price as number | null) ?? 0), 0),
   };

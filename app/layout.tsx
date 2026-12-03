@@ -1,24 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Saira } from "next/font/google";
+import { Bricolage_Grotesque, Caveat, Figtree } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { SwRegister } from "@/components/sw-register";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
-
-// Brand font ze solopixel.cz — používá se na nadpisy
-const saira = Saira({
-  variable: "--font-saira",
+// Písma rodiny SoloPixel (HUB, web): Figtree na text, Bricolage Grotesque na nadpisy a velká čísla.
+const figtree = Figtree({
+  variable: "--font-figtree",
   subsets: ["latin", "latin-ext"],
+});
+
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
+  subsets: ["latin", "latin-ext"],
+  axes: ["opsz"],
+});
+
+// Ruční poznámka (README: nejvýš jednou na stránku, jen dashboard), proto bez přednačtení.
+const caveat = Caveat({
+  variable: "--font-caveat",
+  subsets: ["latin", "latin-ext"],
+  weight: "700",
+  preload: false,
 });
 
 export const metadata: Metadata = {
@@ -38,8 +42,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1220" },
+    { media: "(prefers-color-scheme: light)", color: "#f4f7f6" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0f1c" },
   ],
 };
 
@@ -51,7 +55,7 @@ export default function RootLayout({
   return (
     <html
       lang="cs"
-      className={`${geistSans.variable} ${geistMono.variable} ${saira.variable}`}
+      className={`${figtree.variable} ${bricolage.variable} ${caveat.variable}`}
       suppressHydrationWarning
     >
       <body className="min-h-screen bg-background font-sans antialiased">

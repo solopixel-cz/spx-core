@@ -77,10 +77,11 @@ export function FormModal({
         showCloseButton={false}
         // Fokus do prvního pole formuláře, ne na ikonu v hlavičce.
         initialFocus={() => bodyRef.current?.querySelector<HTMLElement>("input:not([type=hidden]), textarea, button") ?? true}
-        className={cn("gap-0 p-0 pb-0 sm:max-w-2xl sm:p-0 sm:pb-0", className)}>
-        <header className="flex items-start gap-2 border-b p-4 md:px-6 md:py-5">
+        // Posouvá se jen tělo: hlavička zůstane nahoře a posuvník nejde přes zaoblení.
+        className={cn("flex flex-col gap-0 overflow-hidden overflow-y-hidden p-0 pb-0 sm:max-w-[520px] sm:p-0 sm:pb-0", className)}>
+        <header className="flex shrink-0 items-start gap-2 border-b p-4 md:px-6 md:py-5">
           <div className="min-w-0 flex-1">
-            <DialogTitle className="text-xl font-bold tracking-tight md:text-2xl">{title}</DialogTitle>
+            <DialogTitle className="font-heading text-xl font-extrabold tracking-[-0.5px] md:text-[22px]">{title}</DialogTitle>
             {description && <DialogDescription className="mt-1">{description}</DialogDescription>}
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
@@ -100,7 +101,8 @@ export function FormModal({
             </Button>
           </div>
         </header>
-        <div ref={bodyRef} className="p-4 pb-6 md:px-6 md:py-5">
+        {/* Patička s akcemi (FormActions) se v okně roztáhne přes spodní hranu, viz `form-actions.tsx`. */}
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto p-4 pb-6 md:px-6 md:py-5">
           <InFormModal.Provider value={true}>{children}</InFormModal.Provider>
         </div>
       </DialogContent>

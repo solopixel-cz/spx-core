@@ -103,12 +103,12 @@ export function ConfirmButton({
     return (
       <div
         className={cn(
-          "flex w-full flex-col gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 sm:w-auto dark:border-amber-700 dark:bg-amber-950",
+          "flex w-full flex-col gap-2 rounded-xl border border-st-yellow-dot/50 bg-st-yellow-bg p-3 sm:w-auto",
           className
         )}
       >
-        <span className="text-sm font-medium text-amber-800 dark:text-amber-300">{question}</span>
-        <label className="text-xs text-amber-700 dark:text-amber-400">
+        <span className="text-sm font-medium text-st-yellow-fg">{question}</span>
+        <label className="text-xs text-st-yellow-fg">
           Pro potvrzení napište <strong>{confirmPhrase}</strong>
         </label>
         <Input

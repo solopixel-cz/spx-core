@@ -4,7 +4,9 @@ import { getAdminFirestore } from "@/lib/firebase/admin";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppTopbar } from "@/components/app-topbar";
 import { RefreshProvider } from "@/components/refresh-context";
+import { loadNavCounts } from "@/lib/nav-counts";
 import type { NavFeature } from "@/lib/nav";
+import type { MenuUser } from "@/components/user-menu";
 
 export default async function AppLayout({
   children,
@@ -22,24 +24,30 @@ export default async function AppLayout({
 
   // Fetch user document for displayName and photoURL
   const db = getAdminFirestore();
-  const userDoc = await db.collection("users").doc(user.uid).get();
+  const [userDoc, counts] = await Promise.all([
+    db.collection("users").doc(user.uid).get(),
+    loadNavCounts(user.uid, user.role),
+  ]);
   const userData = userDoc.data();
-  const displayName = (userData?.displayName as string) ?? user.email;
-  const photoURL = (userData?.photoURL as string) ?? null;
+  const menuUser: MenuUser = {
+    uid: user.uid,
+    role: user.role,
+    displayName: (userData?.displayName as string) ?? user.email,
+    photoURL: (userData?.photoURL as string) ?? null,
+  };
   // Sekce zapnuté jen tomuto účtu (Moje fakturace pod vlastním IČO).
   const features: NavFeature[] = userData?.ownInvoicing === true ? ["ownInvoicing"] : [];
 
   return (
-    <div className="flex h-screen bg-canvas">
+    <div className="flex h-screen bg-background">
       <div className="hidden md:flex">
-        <AppSidebar role={user.role} features={features} />
+        <AppSidebar role={user.role} features={features} counts={counts} user={menuUser} />
       </div>
       <RefreshProvider>
-        <div className="flex flex-1 flex-col overflow-hidden">
-          <AppTopbar user={user} displayName={displayName} photoURL={photoURL} features={features} />
-          {/* Stránky leží na plátně (hlavička, drobečky, filtry), bílé jsou jen
-              povrchy s obsahem. Šířka omezená pro pohodlnou práci na širokém monitoru. */}
-          <main className="flex-1 overflow-x-hidden overflow-y-auto px-4 pt-2 pb-8 md:px-8 md:pb-10">
+        {/* Jeden posuvník pro lištu i obsah: lišta je přilepená a obsah pod ní prosvítá rozmazaný. */}
+        <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden overflow-y-auto">
+          <AppTopbar user={menuUser} features={features} counts={counts} />
+          <main className="flex-1 px-4 pt-5 pb-8 md:px-8 md:pt-6 md:pb-10">
             <div className="mx-auto w-full max-w-[1600px]">
               {children}
             </div>

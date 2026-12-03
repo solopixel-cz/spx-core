@@ -56,6 +56,8 @@ export function OwnInvoiceForm({
   const today = new Date();
 
   const form = useForm<OwnInvoiceForm>({
+    // Chyba se ukáže hned po opuštění pole, ne až po odeslání.
+    mode: "onTouched",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     resolver: zodResolver(ownInvoiceFormSchema) as any,
     defaultValues: {
@@ -298,7 +300,7 @@ export function OwnInvoiceForm({
       </div>
 
       <div className="lg:col-span-1">
-        <Card className="lg:sticky lg:top-6">
+        <Card className="lg:sticky lg:top-[92px]">
           <CardHeader>
             <CardTitle className="text-base">Souhrn</CardTitle>
           </CardHeader>
@@ -312,12 +314,12 @@ export function OwnInvoiceForm({
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-1 xl:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="issuedAt">Vystaveno *</Label>
-                <Input id="issuedAt" type="date" {...register("issuedAt")} />
+                <Input id="issuedAt" type="date" aria-invalid={!!errors.issuedAt} {...register("issuedAt")} />
                 {errors.issuedAt && <p className="text-sm text-destructive">{errors.issuedAt.message}</p>}
               </div>
               <div className="space-y-2">
                 <Label htmlFor="dueAt">Splatnost *</Label>
-                <Input id="dueAt" type="date" {...register("dueAt")} />
+                <Input id="dueAt" type="date" aria-invalid={!!errors.dueAt} {...register("dueAt")} />
                 {errors.dueAt && <p className="text-sm text-destructive">{errors.dueAt.message}</p>}
               </div>
             </div>

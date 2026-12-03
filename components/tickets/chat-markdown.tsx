@@ -70,11 +70,11 @@ function VerdictButton({
         "flex h-7 min-w-7 items-center justify-center gap-1 rounded-full border px-1.5 text-xs font-semibold tabular-nums transition-colors",
         chosen
           ? yes
-            ? "border-emerald-600 bg-emerald-600 text-white"
-            : "border-rose-600 bg-rose-600 text-white"
+            ? "border-st-green-fg bg-st-green-fg text-card"
+            : "border-st-red-fg bg-st-red-fg text-card"
           : yes
-            ? "text-emerald-700 hover:border-emerald-600/50 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-500/10"
-            : "text-rose-700 hover:border-rose-600/50 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-500/10",
+            ? "text-st-green-fg hover:border-st-green-dot/50 hover:bg-st-green-bg"
+            : "text-st-red-fg hover:border-st-red-dot/50 hover:bg-st-red-bg",
         !onClick && "cursor-default"
       )}
     >
@@ -130,7 +130,7 @@ function Poll({
           const choose = (verdict: Verdict) =>
             onVote ? () => onVote(block.index, Number(o.key), mine[o.key] === verdict ? null : verdict) : undefined;
           return (
-            <li key={o.key} className={cn("flex items-start gap-3 px-3 py-2", state === "yes" && "bg-emerald-500/[0.06]", state === "no" && "bg-rose-500/[0.06]")}>
+            <li key={o.key} className={cn("flex items-start gap-3 px-3 py-2", state === "yes" && "bg-st-green-dot/[0.06]", state === "no" && "bg-st-red-dot/[0.06]")}>
               <span className="min-w-0 flex-1 pt-1 leading-snug">
                 <Inline text={o.text} />
               </span>
@@ -200,8 +200,8 @@ export function ChatMarkdown({
             );
           case "code":
             return (
-              <pre key={i} className="overflow-x-auto rounded-lg bg-zinc-900 px-3 py-2.5 font-mono text-[12.5px] leading-relaxed text-zinc-100">
-                {b.lang && <span className="mb-1 block text-[10px] tracking-wide text-zinc-400 uppercase">{b.lang}</span>}
+              <pre key={i} className="overflow-x-auto rounded-lg bg-navy px-3 py-2.5 font-mono text-[12.5px] leading-relaxed text-white">
+                {b.lang && <span className="mb-1 block text-[10px] tracking-wide text-white/60 uppercase">{b.lang}</span>}
                 <code>{b.code}</code>
               </pre>
             );

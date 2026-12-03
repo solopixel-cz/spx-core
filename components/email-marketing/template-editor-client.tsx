@@ -215,7 +215,7 @@ export function TemplateEditorClient({
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Editor */}
-        <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+        <div className="space-y-4 rounded-2xl border bg-card p-4 md:p-6">
           <div className="space-y-2">
             <Label htmlFor="tpl-name">Název šablony *</Label>
             <Input
@@ -297,7 +297,7 @@ export function TemplateEditorClient({
         </div>
 
         {/* Živý náhled (s ukázkovými daty) */}
-        <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6 lg:sticky lg:top-6 lg:self-start">
+        <div className="space-y-3 rounded-2xl border bg-card p-4 md:p-6 lg:sticky lg:top-[92px] lg:self-start">
           <div className="space-y-1">
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               Předmět

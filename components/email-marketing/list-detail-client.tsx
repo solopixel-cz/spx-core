@@ -196,7 +196,7 @@ export function ListDetailClient({
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Členové */}
-        <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+        <div className="space-y-3 rounded-2xl border bg-card p-4 md:p-6">
           <div className="flex items-center justify-between">
             <h2 className="font-semibold">V seznamu</h2>
             <span className="text-sm text-muted-foreground">{members.length} kontaktů</span>
@@ -243,7 +243,7 @@ export function ListDetailClient({
         </div>
 
         {/* Přidat kontakty */}
-        <div className="space-y-3 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+        <div className="space-y-3 rounded-2xl border bg-card p-4 md:p-6">
           <h2 className="font-semibold">Přidat kontakty</h2>
 
           {/* Zdroj: primárně Kontakty (klienti), volitelně Oslovení (prospekti) */}

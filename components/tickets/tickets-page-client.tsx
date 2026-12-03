@@ -6,13 +6,6 @@ import { useRouter } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
   Table,
   TableBody,
   TableCell,
@@ -26,7 +19,7 @@ import {
   EntityCardEmpty,
   EntityCardList,
 } from "@/components/entity-card";
-import { FilterBar } from "@/components/filter-bar";
+import { FilterBar, FilterSelect, SegmentedControl } from "@/components/filter-bar";
 import { TagChip } from "@/components/tickets/ticket-tags";
 import { ArchiveNotice, ArchiveToggle } from "@/components/archive-toggle";
 import { formatDate } from "@/lib/format";
@@ -44,7 +37,6 @@ import {
   TICKET_STATUSES,
   ticketColumn,
 } from "@/lib/ticket-labels";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { BacklogBoard } from "@/components/tickets/backlog-board";
 import { SortableHead } from "@/components/sortable-head";
 import { useTableSort } from "@/lib/use-table-sort";
@@ -247,92 +239,99 @@ export function TicketsPageClient({
     return `${days} dní`;
   }
 
+  const without = (items: Record<string, string>, ...keys: string[]) =>
+    Object.entries(items)
+      .filter(([k]) => !keys.includes(k))
+      .map(([value, label]) => ({ value, label }));
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <PageHeader
         title={archived ? "Archiv ticketů" : "Backlog"}
+        description={archived ? undefined : "Úkoly pro klienty i pro nás. Přetažením karty změníš stav."}
         action={
-          <div className="flex items-center gap-2">
+          <>
             {!archived && (
-              <Tabs value={view} onValueChange={(v) => setView(String(v))}>
-                <TabsList className="max-sm:w-auto">
-                  <TabsTrigger value="board" aria-label="Nástěnka">
-                    <SquareKanban />
-                    <span className="max-sm:hidden">Nástěnka</span>
-                  </TabsTrigger>
-                  <TabsTrigger value="list" aria-label="Seznam">
-                    <LayoutList />
-                    <span className="max-sm:hidden">Seznam</span>
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+              <SegmentedControl
+                label="Pohled"
+                value={view}
+                onChange={setView}
+                options={[
+                  { key: "board", label: "Nástěnka", icon: SquareKanban },
+                  { key: "list", label: "Seznam", icon: LayoutList },
+                ]}
+              />
             )}
             {canArchive && <ArchiveToggle archived={archived} />}
             {!archived && (
-              <Button size="sm" nativeButton={false} render={<Link href="/backlog/new" />}>
-                <Plus className="mr-2 h-4 w-4" />
+              <Button nativeButton={false} render={<Link href="/backlog/new" />}>
+                <Plus />
                 Nový ticket
               </Button>
             )}
-          </div>
+          </>
         }
       />
 
       {archived && <ArchiveNotice count={tickets.length} />}
 
       <FilterBar>
-        <Select items={assigneeItems} value={assigneeFilter} onValueChange={(val) => filters.set("assignee", val)}>
-          <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {Object.entries(assigneeItems).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <FilterSelect
+          label="Řešitel"
+          value={assigneeFilter}
+          onChange={(val) => filters.set("assignee", val)}
+          allLabel="Všichni"
+          options={without(assigneeItems, "all")}
+        />
         {view === "list" && (
-          <Select items={{ all: "Všechny stavy", ...statusLabels }} value={statusFilter} onValueChange={(val) => filters.set("status", val)}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Všechny stavy</SelectItem>
-              {TICKET_STATUSES.map((k) => <SelectItem key={k} value={k}>{statusLabels[k]}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <FilterSelect
+            label="Stav"
+            value={statusFilter}
+            onChange={(val) => filters.set("status", val)}
+            allLabel="Všechny stavy"
+            options={TICKET_STATUSES.map((k) => ({ value: k, label: statusLabels[k] }))}
+          />
         )}
-        <Select items={{ all: "Všechny typy", ...typeLabels }} value={typeFilter} onValueChange={(val) => filters.set("type", val)}>
-          <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Všechny typy</SelectItem>
-            {Object.entries(typeLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select items={{ all: "Všechny priority", ...priorityLabels }} value={priorityFilter} onValueChange={(val) => filters.set("priority", val)}>
-          <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Všechny priority</SelectItem>
-            {Object.entries(priorityLabels).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select items={clientItems} value={clientFilter} onValueChange={(val) => filters.set("client", val)}>
-          <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {Object.entries(clientItems).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select items={SOURCE_LABELS} value={sourceFilter} onValueChange={(val) => filters.set("source", val)}>
-          <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {Object.entries(SOURCE_LABELS).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <FilterSelect
+          label="Typ"
+          value={typeFilter}
+          onChange={(val) => filters.set("type", val)}
+          allLabel="Všechny typy"
+          options={without(typeLabels)}
+        />
+        <FilterSelect
+          label="Priorita"
+          value={priorityFilter}
+          onChange={(val) => filters.set("priority", val)}
+          allLabel="Všechny priority"
+          options={without(priorityLabels)}
+        />
+        <FilterSelect
+          label="Klient"
+          value={clientFilter}
+          onChange={(val) => filters.set("client", val)}
+          allLabel="Všichni klienti"
+          options={without(clientItems, "all")}
+        />
+        <FilterSelect
+          label="Zdroj"
+          value={sourceFilter}
+          onChange={(val) => filters.set("source", val)}
+          allLabel="Odkudkoli"
+          options={without(SOURCE_LABELS, "all")}
+        />
         {Object.keys(tagItems).length > 1 && (
-          <Select items={tagItems} value={tagFilter} onValueChange={(val) => filters.set("tag", val)}>
-            <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {Object.entries(tagItems).map(([k, v]) => <SelectItem key={k} value={k}>{v}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <FilterSelect
+            label="Štítek"
+            value={tagFilter}
+            onChange={(val) => filters.set("tag", val)}
+            allLabel="Všechny štítky"
+            options={without(tagItems, "all")}
+          />
         )}
         {hasActiveFilters && (
           <Button variant="ghost" size="sm" onClick={filters.reset}>
-            <X className="mr-1 h-4 w-4" />
+            <X />
             Zrušit filtry
           </Button>
         )}
@@ -379,7 +378,7 @@ export function TicketsPageClient({
       </EntityCardList>
 
       {/* Desktop: tabulka */}
-      <div className="hidden rounded-xl border bg-card px-2 md:block">
+      <div className="hidden overflow-hidden rounded-2xl border bg-card md:block">
         <Table>
           <TableHeader>
             <TableRow>

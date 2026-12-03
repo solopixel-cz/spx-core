@@ -51,7 +51,7 @@ export function WebInquiryCard({
   const direct = !a || (!a.utmSource && !a.referrer) || a.utmSource === DIRECT_SOURCE;
 
   return (
-    <div className="space-y-4 rounded-2xl border bg-card p-4 shadow-xs md:p-6">
+    <div className="space-y-4 rounded-2xl border bg-card p-4 md:p-6">
       <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
         Poptávka z webu
       </p>
