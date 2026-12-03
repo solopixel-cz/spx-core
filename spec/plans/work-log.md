@@ -2,6 +2,12 @@
 
 Nejnovější záznamy nahoře.
 
+## 2026-12-03: Pojistka mapy vizitek (v2.0.1)
+
+- 3. 12. po nasazení 2.0.0 nešla otevřít žádná vizitka: mapa `cards` v Global Config byla přepsaná skoro prázdná (proxy spx-dbc vracela „Vizitka nenalezena“). Kód mapy se nezměnil; nejspíš ji přepsalo CRM připojené k jiné databázi (lokální `.env.local` nebo preview s `VERCEL_*`). Opraveno tlačítkem Synchronizovat všechny vizitky.
+- `writeCardsMap()` v `lib/card-deploy.ts`: před zápisem přečte současnou mapu (`getGlobalConfigItem` v `lib/vercel.ts`) a když by zmizely víc než 2 vizitky najednou, nezapíše nic (`CardsMapShrinkError`). Platí pro uložení, vytvoření i smazání vizitky a archivaci klienta. `POST /api/instances/sync` vrací 409 `cards-shrink`, tlačítko nabídne „Přesto přepsat“ (`force`). Když současnou mapu nejde přečíst, zapíše se s varováním. Synchronizace teď nejdřív zapíše mapu, až pak dorovná domény.
+- Ověřeno: tsc, eslint. Proti Vercelu neověřeno (token jen na produkci).
+
 ## 2026-12-01: Moje fakturace pod vlastním IČO (v1.58.0)
 
 - Nová sekce **Moje fakturace** (`/my-invoices`, Finance) pro faktury pod vlastním IČO, mimo fakturaci SoloPixelu (ta dál bere `settings/company`). Vidí ji jen účet s `users/{uid}.ownInvoicing: true` (přepínač v Nastavení → Uživatelé, jen pro admin/member); menu a hledání řeší `NavFeature` v `lib/nav.ts`.

@@ -158,11 +158,23 @@ export function CardDeploymentForm({
     }
   }
 
-  async function syncAll() {
+  async function syncAll(force = false) {
     setSyncing(true);
     try {
-      const res = await fetch("/api/instances/sync", { method: "POST" });
-      const data = (await res.json()) as { error?: string; cards?: number; hosts?: number; warnings?: string[] };
+      const res = await fetch("/api/instances/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ force }),
+      });
+      const data = (await res.json()) as { error?: string; code?: string; cards?: number; hosts?: number; warnings?: string[] };
+      // Pojistka: z mapy by zmizelo víc vizitek najednou. Přepsat jde jen vědomě.
+      if (res.status === 409 && data.code === "cards-shrink") {
+        toast.error(data.error, {
+          duration: 30000,
+          action: { label: "Přesto přepsat", onClick: () => syncAll(true) },
+        });
+        return;
+      }
       if (!res.ok) throw new Error(data.error);
       data.warnings?.forEach((w) => toast.warning(w, { duration: 10000 }));
       toast.success(`Synchronizováno: ${data.cards} vizitek, ${data.hosts} adres`);
@@ -417,7 +429,7 @@ export function CardDeploymentForm({
           <span className="text-muted-foreground">
             Mapa a domény všech vizitek se dorovnají podle CRM (po ruční změně ve Vercelu).
           </span>
-          <Button type="button" variant="outline" size="sm" onClick={syncAll} disabled={syncing}>
+          <Button type="button" variant="outline" size="sm" onClick={() => syncAll()} disabled={syncing}>
             {syncing ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <RefreshCw className="mr-2 h-4 w-4" />}
             Synchronizovat všechny vizitky
           </Button>
