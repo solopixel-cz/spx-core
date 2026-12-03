@@ -2,6 +2,12 @@
 
 Nejnovější záznamy nahoře.
 
+## 2026-12-03: Rezervace, fáze 1 v CRM (v2.1.0, větev feat/rezervace)
+
+- Základ je Karlův commit fáze 1 (2. 12.), rebasnutý na `devel` s novým vzhledem 2.0.0: funkce HUBu **Rezervace** (`clients.hubFeatures.booking`) ve skupině Schůzky, jen tarif Růst a Náskok (`HUB_FEATURE_PLANS`), hlídá `PATCH /api/clients/[id]/hub-features` (409). `firestore.rules`: zákaz `bookingSettings`, `bookingTypes`, `bookingCalendars`, `bookings`, `bookingLocks` pro klientský SDK, nasadit `firebase deploy --only firestore`.
+- Doplněno: karta HUB přepínač u jiného tarifu zašedí (tarify z předplatných vizitky; obchodník je nevidí, u něj hlídá jen server), `data-model.md` s `hubFeatures.booking` a odkazem na kolekce v hubu.
+- Rezervace do CRM nechodí (Lukáš, 2. 12.): v zadání bod 12.4, zdroj poptávky `rezervace` v leads odpadá.
+
 ## 2026-12-01: Moje fakturace pod vlastním IČO (v1.58.0)
 
 - Nová sekce **Moje fakturace** (`/my-invoices`, Finance) pro faktury pod vlastním IČO, mimo fakturaci SoloPixelu (ta dál bere `settings/company`). Vidí ji jen účet s `users/{uid}.ownInvoicing: true` (přepínač v Nastavení → Uživatelé, jen pro admin/member); menu a hledání řeší `NavFeature` v `lib/nav.ts`.

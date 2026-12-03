@@ -18,7 +18,7 @@ Zadal: Lukáš, 30. 11. 2026. Stavět bude Lukášův bratr s Claude Code. Stejn
 
 Klient majitele vizitky si na vizitce v záložce **Schůzka** vybere typ schůzky, volný termín a vyplní jméno, telefon a e-mail. Volné termíny se počítají z pracovní doby majitele, kterou nastaví v HUBu, a z jeho **Google nebo iCloud kalendáře**, aby se nikdy nenabídl obsazený čas.
 
-Odeslaná rezervace je **žádost**: termín se podrží, do kalendáře majitele se zapíše jako předběžná a majitel ji v HUBu nebo jedním kliknutím z e-mailu **potvrdí, nebo odmítne**. Teprve po potvrzení dostane klient pozvánku do kalendáře a v CRM vznikne poptávka.
+Odeslaná rezervace je **žádost**: termín se podrží, do kalendáře majitele se zapíše jako předběžná a majitel ji v HUBu nebo jedním kliknutím z e-mailu **potvrdí, nebo odmítne**. Teprve po potvrzení dostane klient pozvánku do kalendáře. Do CRM nic nejde (bod 12.4).
 
 ## 2. Předloha (plátno, `spec/design/rezervace/`)
 
@@ -47,7 +47,7 @@ Pixela (chat)    ──tool─────▶   (CORS jen doména vizitky)  ─�
                                         ▼
                                  Firestore (sdílený se spx-core)
                                  bookingSettings, bookingTypes,
-                                 bookingCalendars, bookings ──▶ leads (CRM)
+                                 bookingCalendars, bookings
 ```
 
 Řídí se dnešními vzory:
@@ -100,7 +100,7 @@ Pixela (chat)    ──tool─────▶   (CORS jen doména vizitky)  ─�
   source: "card" | "pixela" | "link",
   manageTokenHash: string,       // odkaz pro klienta na změnu/zrušení, v DB jen hash
   external?: { provider, calendarId, eventId },
-  leadId?: string, reminderSentAt?: Timestamp, createdAt
+  reminderSentAt?: Timestamp, createdAt
 }
 
 // bookingLocks/{instanceId}_{YYYY-MM-DD}   ← jen pro transakci proti dvojí rezervaci
@@ -157,7 +157,7 @@ Pixela (chat)    ──tool─────▶   (CORS jen doména vizitky)  ─�
 - `status: confirmed`,
 - událost v kalendáři přepni na potvrzenou a odstraň „Čeká na potvrzení“ z názvu. U online schůzky vytvoř Meet (`conferenceData.createRequest`),
 - **e-mail klientovi:** potvrzení + `.ics` (`METHOD:REQUEST`) + odkaz na změnu/zrušení,
-- **poptávka v CRM:** `leads` se zdrojem `rezervace`, typem a termínem, napojená na klienta podle instance. Stejně jako dnešní poptávky z vizitky.
+- **do CRM nic** (rozhodnuto 2. 12., bod 12.4): rezervace žijí jen v HUBu, poradce dostane e-mail. Stejně jako dnešní poptávky z vizitky.
 
 **Odmítnout:**
 - majitel může napsat krátký důvod (nepovinné),
@@ -236,10 +236,10 @@ Pixela (chat)    ──tool─────▶   (CORS jen doména vizitky)  ─�
 | Fáze | Repo | Co | Hotovo, když |
 |---|---|---|---|
 | 0 | Google Cloud | Žádost o ověření OAuth aplikace, testovací uživatelé | žádost odeslaná |
-| 1 | spx-core | `hubFeatures.booking` (jen `pro`/`summit`), zdroj poptávky `rezervace` v leads | jde zapnout u klienta |
+| 1 | spx-core | `hubFeatures.booking` (jen `pro`/`summit`) | jde zapnout u klienta |
 | 2 | spx-hub | Datový model, `lib/crypto.ts`, `lib/booking/slots.ts` + testy, HUB: Typy a Dostupnost | sloty počítá test i pro přechod času |
 | 3 | spx-hub | Google připojení, freeBusy, zápis události + Meet | rezervace z testovacího skriptu skončí v Google kalendáři |
-| 4 | spx-hub + spx-dbc | Veřejné API, záložka Schůzka, e-maily s .ics, změna/zrušení, poptávka v CRM | celý průchod na lukas-kaleta.cz (náhled) |
+| 4 | spx-hub + spx-dbc | Veřejné API, záložka Schůzka, e-maily s .ics, změna/zrušení | celý průchod na lukas-kaleta.cz (náhled) |
 | 5 | spx-hub | iCloud přes CalDAV | totéž s iCloud kalendářem |
 | 6 | spx-hub + spx-dbc | Přehled v HUBu, připomínka den předem (cron), kontrola připojení, Pixela, GA4 | pilot u Lukáše 2 týdny |
 
@@ -269,4 +269,5 @@ Ve `vercel.json` HUBu přidat crony (chránit `CRON_SECRET`):
 
 1. Rezervace **platí až po potvrzení** majitelem (bod 6).
 2. **SMS připomínky zatím ne**, jen e-mail.
-3. Osobní údaje z rezervací se **12 měsíců po schůzce anonymizují**. Poptávka v CRM se řídí dnešními pravidly CRM. Doplnit na stránky Ochrana osobních údajů (vizitky i HUB).
+3. Osobní údaje z rezervací se **12 měsíců po schůzce anonymizují**. Doplnit na stránky Ochrana osobních údajů (vizitky i HUB).
+4. **Rezervace do CRM nechodí** (Lukáš, 2. 12.): žádná poptávka v `leads` ani jinde, `leads` jsou v CRM zrušené a poptávky z vizitky dnes chodí jen e-mailem poradci. Bez `bookings.leadId`.

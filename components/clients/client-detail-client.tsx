@@ -305,6 +305,8 @@ export function ClientDetailClient({
   }
   // Do SoloPixel HUB smí každý, kdo u nás má vizitku nebo web.
   const hasHubService = instances.length > 0;
+  // Tarify vizitky pro funkce HUBu vázané na tarif; obchodník předplatné nedostává, hlídá pak jen server.
+  const cardPlans = isSales ? undefined : subscriptions.filter((s) => s.status !== "cancelled" && s.service === "card").map((s) => s.plan);
   const liveProjects = projects.filter((p) => p.status !== "cancelled");
   const openProjects = projects.filter((p) => p.status === "inquiry" || p.status === "in_progress");
 
@@ -799,6 +801,7 @@ export function ClientDetailClient({
               invitedAt={client.hubInvitedAt}
               lastSignInAt={client.hubLastSignInAt}
               inviteHref={client.email && !isArchived && hasHubService ? `${base}/send/hub` : undefined}
+              plans={cardPlans}
             />
           )}
           <InstancesTab clientId={client.id} instances={instances} canDeploy={isAdminOrMember} />
