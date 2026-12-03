@@ -93,7 +93,7 @@ Ověřeno: `tsc` a lint čisté (jen známá varování), `next build` procház�
 - **Kalendář, přepínač Týden / Měsíc a „Google Kalendář: připojeno“:** týdenní pohled není (na mobilu je den s týdenním pásem), Google Kalendář je export přes odkaz, tlačítko zůstalo „Google Kalendář a souhrn“.
 - **Dashboard, vývoj za 12 měsíců (malé dlaždice):** nahrazen grafem Měsíční příjem a KPI. Kdybys dlaždice chtěl zpátky, komponenta `trend-tiles.tsx` zůstala.
 
-## Fáze 4: překryvné vrstvy a dokončení (2. 12. 2026, čeká na schválení)
+## Fáze 4: překryvné vrstvy a dokončení (2. 12. 2026, schváleno 3. 12.)
 
 - **⌘K** (`command-search.tsx`, `/api/search`): okno 560 px, výsledky napříč klienty, oslovením, fakturami (číslo i bez pomlčky, jméno klienta, nejnovější první, max. 3), doménami a tickety. Typ ukazuje ikona, pod názvem „typ · detail“ (u faktury klient, částka a stav, u domény obnova). Po načtení je vybraný první výsledek. Pod výsledky vždy Akce (Nová faktura, Nový klient, Nové oslovení) se zkratkami, bez dotazu i stránky z menu. Po zavření se dotaz smaže. Faktury a domény jen admin a member.
 - **Klávesové zkratky** (`lib/hotkeys.ts`, `app-topbar.tsx`, `ui/table.tsx`): ⌘K / Ctrl K, v tabulce J/K pohyb (řádek dostane mint proužek vlevo), Enter detail, X výběr, mezerník rychlý náhled, Esc zavře okno nebo panel, N primární akce stránky (tlačítko v hlavičce s `data-page-actions`). Rychlé akce z ⌘K jsou **Shift + F / K / O**: samotné K je podle README pohyb v tabulce. Jednopísmenné zkratky mlčí v polích a při otevřeném okně. Nápověda zkratek pod tabulkami Oslovení, Klientů, Fakturace, Moje fakturace a Podkladů (`TableKeysHint`).
@@ -115,3 +115,17 @@ Ověřeno: `tsc` a lint čisté (jen známá varování), `next build` procház�
 - **Domény** nemají detail, proto jejich tabulka zkratky J/K/Enter nemá. Řádek domény dál jen odkazuje na web.
 - **Nastavení** jako karty z `CorePrazdne` už bylo; Kalendář a E-maily z předlohy jako samostatné karty Nastavení nejsou (jsou v Kalendáři a Email marketingu).
 - **Hotovo, bod 6** (screenshoty v `spec/design/core/hotovo/`, záznam v CHANGELOGu): screenshoty fáze 4 jsem nakopíroval do `spec/design/core/hotovo/faze-4/` (složka `spec/design/` se necommituje). CHANGELOG vzniká z `[changelog]` commitů.
+
+### Kontrola „Hotovo, když“ (3. 12. 2026)
+
+- **Bod 1, staré barvy:** zůstalo 45 tříd z palety Tailwindu (jantarové výstrahy, zelené a červené texty, štítky ticketů, kód v chatu, avatar v Profilu). Barvy stavů jsou teď i jako třídy Tailwindu (`bg-st-yellow-bg`, `text-st-yellow-fg`, `border-st-yellow-dot/50`, stejně green, red, blue, mint, gray) a všechna místa je používají, včetně tmavého režimu bez `dark:` výjimek. Kód v chatu je navy, avatar uživatele bez fotky má iniciály na mint-soft jako v tabulkách. Saira ani Geist nikde nejsou.
+- Výjimky: náhledy e-mailů mají pozadí `#F1F5F9`, protože je to barva samotného e-mailu. Hex odstíny navy (`#1F2A3F`, `#16213A`) jsou z README.
+- **Bod 4, omezení pohybu:** `prefers-reduced-motion` vypíná animace v `globals.css`.
+- Ověřeno: tsc, eslint, `next build --webpack` a vygenerované CSS. V prohlížeči ne, dev server neběžel.
+
+### Závěrečné drobnosti po schválení (3. 12. 2026)
+
+- **Dashboard:** KPI a karty nastupovaly se zpožděním (`animate-rise`, krok 70 ms). Během hydratace se časovače animací zasekly, takže byla chvíli vidět jen část KPI. Dashboard teď přichází po skeletonu celý najednou, bez nástupní animace.
+- **Tmavý režim, Měsíční příjem:** sloupce jsou `#8FA0B5` (`--muted-foreground` v tmavém režimu) místo `#24324B`, poslední měsíc dál mint.
+- **Formulář oslovení:** „Vyplň jméno“ se ukáže až po odeslání nebo po prvním psaní, ne po přesunu fokusu z automaticky zaměřeného pole. Špatný e-mail dál po opuštění pole.
+- Formuláře s react-hook-form (`mode: "onTouched"`) ukazují chybu prázdného povinného pole po opuštění pole. Změna na stejné chování jako u oslovení je otevřená.

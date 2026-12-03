@@ -169,7 +169,7 @@ function ProjectRow({
               <span className="font-medium text-foreground">{formatCurrency(p.price)}</span>
             )}
             {p.dueAt && (
-              <span className={cn(overdue && "font-medium text-red-600 dark:text-red-400")}>
+              <span className={cn(overdue && "font-medium text-st-red-fg")}>
                 Termín {formatDate(p.dueAt)}
                 {overdue && " (po termínu)"}
               </span>

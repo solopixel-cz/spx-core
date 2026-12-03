@@ -161,7 +161,7 @@ function DomainExpiry({ domain }: { domain?: DomainData }) {
   const alert = !domain.autoRenew && (s.level === "urgent" || s.level === "overdue");
   return (
     <span
-      className={cn("text-muted-foreground", alert && "text-red-600 dark:text-red-400")}
+      className={cn("text-muted-foreground", alert && "text-st-red-fg")}
       suppressHydrationWarning
     >
       {" · "}

@@ -79,10 +79,10 @@ interface TileDef {
 }
 
 const TILES: TileDef[] = [
-  { key: "invoiced", title: "Vystaveno za rok", icon: FileText, color: "text-sky-500", kind: "bars" },
-  { key: "revenue", title: "Přijato za rok", icon: Banknote, color: "text-emerald-500", kind: "bars" },
+  { key: "invoiced", title: "Vystaveno za rok", icon: FileText, color: "text-st-blue-fg", kind: "bars" },
+  { key: "revenue", title: "Přijato za rok", icon: Banknote, color: "text-st-green-fg", kind: "bars" },
   { key: "activeClients", title: "Aktivní klienti", icon: Users, color: "text-primary", kind: "line" },
-  { key: "subscriptions", title: "Předplatná", icon: Repeat, color: "text-violet-500", kind: "line" },
+  { key: "subscriptions", title: "Předplatná", icon: Repeat, color: "text-st-blue-fg", kind: "line" },
 ];
 
 /**
@@ -122,7 +122,7 @@ export function TrendTiles({ series, className, style }: { series: ChartSeries[]
                   <p
                     className={cn(
                       "mt-1 truncate text-xs tabular-nums",
-                      !money && delta > 0 ? "text-emerald-600 dark:text-emerald-400" : !money && delta < 0 ? "text-rose-600 dark:text-rose-400" : "text-muted-foreground"
+                      !money && delta > 0 ? "text-st-green-fg" : !money && delta < 0 ? "text-st-red-fg" : "text-muted-foreground"
                     )}
                   >
                     {hint}

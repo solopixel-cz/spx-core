@@ -1207,7 +1207,7 @@ export function ProspectDetailClient({
                 ) : previewSubject ? (
                   <p className="text-sm font-medium">{previewSubject}</p>
                 ) : (
-                  <p className="text-sm text-amber-600 dark:text-amber-400">
+                  <p className="text-sm text-st-yellow-fg">
                     Předmět není nastaven (Nastavení → Šablony)
                   </p>
                 )}

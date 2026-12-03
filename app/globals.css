@@ -53,6 +53,24 @@
   --color-hover: var(--hover);
   --color-table-head: var(--table-head);
   --color-column: var(--column);
+  /* Barvy stavů (pilulky, výstrahy): bg-st-yellow-bg, text-st-yellow-fg, border-st-yellow-dot/40 */
+  --color-st-yellow-bg: var(--st-yellow-bg);
+  --color-st-yellow-fg: var(--st-yellow-fg);
+  --color-st-yellow-dot: var(--st-yellow-dot);
+  --color-st-green-bg: var(--st-green-bg);
+  --color-st-green-fg: var(--st-green-fg);
+  --color-st-green-dot: var(--st-green-dot);
+  --color-st-red-bg: var(--st-red-bg);
+  --color-st-red-fg: var(--st-red-fg);
+  --color-st-red-dot: var(--st-red-dot);
+  --color-st-blue-bg: var(--st-blue-bg);
+  --color-st-blue-fg: var(--st-blue-fg);
+  --color-st-blue-dot: var(--st-blue-dot);
+  --color-st-mint-bg: var(--st-mint-bg);
+  --color-st-mint-fg: var(--st-mint-fg);
+  --color-st-gray-bg: var(--st-gray-bg);
+  --color-st-gray-fg: var(--st-gray-fg);
+  --color-st-gray-dot: var(--st-gray-dot);
   /* Zaoblení podle README: pilulka stavu 8, pole 12, karta a tabulka 20, okno 24 */
   --radius-sm: 6px;
   --radius-md: 8px;

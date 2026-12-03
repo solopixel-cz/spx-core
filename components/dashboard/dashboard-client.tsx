@@ -90,8 +90,6 @@ function dateHeading(today: string): string {
   return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString("cs-CZ", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 }
 
-/** Nástup prvku se zpožděním (krok 70 ms), viz `animate-rise` v globals.css. */
-const rise = (step: number) => ({ className: "animate-rise", style: { "--delay": `${step * 70}ms` } as React.CSSProperties });
 
 type Tone = "default" | "good" | "warn" | "bad";
 const TONE_TEXT: Record<Tone, string> = {
@@ -206,7 +204,6 @@ function Area({
   lead,
   leadLabel,
   visual,
-  step,
   children,
 }: {
   title: string;
@@ -215,12 +212,10 @@ function Area({
   lead: React.ReactNode;
   leadLabel: React.ReactNode;
   visual?: React.ReactNode;
-  step: number;
   children: React.ReactNode;
 }) {
-  const r = rise(step);
   return (
-    <section className={cn("min-w-0 space-y-3 rounded-2xl border bg-card p-5", r.className)} style={r.style}>
+    <section className="min-w-0 space-y-3 rounded-2xl border bg-card p-5">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2.5 font-heading text-lg font-extrabold tracking-[-0.3px]">
           <span className="flex size-8 items-center justify-center rounded-[10px] bg-mint-soft text-teal">
@@ -250,7 +245,7 @@ function Trend({ delta, children }: { delta: number; children: React.ReactNode }
   const Icon = up ? ArrowUpRight : ArrowDownRight;
   return (
     <span>
-      <span className={cn("inline-flex items-center gap-0.5 font-bold", up ? "text-teal" : "text-[#B4532A] dark:text-orange-300")}>
+      <span className={cn("inline-flex items-center gap-0.5 font-bold", up ? "text-teal" : "text-st-red-fg")}>
         <Icon className="size-3.5" />
         {children}
       </span>{" "}
@@ -282,7 +277,7 @@ function IncomeChart({ series, className, style }: { series: ChartSeries; classN
             <div key={d.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
               <span className="text-xs font-bold text-muted-foreground tabular-nums">{thousands(d.value)}</span>
               <span
-                className={cn("animate-grow block w-full rounded-t-[10px] rounded-b-[4px]", last ? "bg-mint" : "bg-navy dark:bg-[#24324b]")}
+                className={cn("animate-grow block w-full rounded-t-[10px] rounded-b-[4px]", last ? "bg-mint" : "bg-navy dark:bg-muted-foreground")}
                 style={{ height: `${Math.max((d.value / max) * 100, 3)}%`, "--delay": `${200 + i * 50}ms` } as React.CSSProperties}
               />
               <span className="text-xs text-muted-foreground">{SHORT_MONTHS[Number(d.month.split("/")[0]) - 1]}</span>
@@ -386,12 +381,11 @@ export function DashboardClient({ data }: { data: DashboardData }) {
   const invoicedDelta = monthDelta("invoiced");
   const revenue = series("revenue");
   const result = money ? money.paid - money.costs : 0;
-  const headerRise = rise(0);
 
   return (
     <div className="space-y-4">
       {/* Hlavička: pozdrav s ruční poznámkou, souhrn dne, akce vpravo */}
-      <header className={cn("flex flex-wrap items-end justify-between gap-x-4 gap-y-3", headerRise.className)} style={headerRise.style}>
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div className="min-w-0">
           <h1 className={cn(pageTitleClass, "flex flex-wrap items-baseline gap-x-4")}>
             {data.name ? `Ahoj ${data.name}` : "Ahoj"}
@@ -436,7 +430,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                   "stejně jako minulý měsíc"
                 )
               }
-              {...rise(1)}
+             
             />
             <KpiCard
               icon={Wallet}
@@ -447,13 +441,13 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                   ? `${money.unpaidCount} ${plural(money.unpaidCount, "faktura čeká", "faktury čekají", "faktur čeká")}`
                   : "vše zaplaceno"
               }
-              {...rise(2)}
+             
             />
           </>
         ) : (
           <>
-            <KpiCard icon={Handshake} label="V jednání" value={sales.inProgress} sub="osloveno nebo reaguje" {...rise(1)} />
-            <KpiCard icon={Briefcase} label="K oslovení" value={sales.fresh} sub="nové kontakty" {...rise(2)} />
+            <KpiCard icon={Handshake} label="V jednání" value={sales.inProgress} sub="osloveno nebo reaguje" />
+            <KpiCard icon={Briefcase} label="K oslovení" value={sales.fresh} sub="nové kontakty" />
           </>
         )}
         <KpiCard
@@ -469,9 +463,9 @@ export function DashboardClient({ data }: { data: DashboardData }) {
               "bez nových tento měsíc"
             )
           }
-          {...rise(3)}
+         
         />
-        <Link href="/prospects" className="animate-rise block rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ring/35 [&>div]:h-full" style={rise(4).style}>
+        <Link href="/prospects" className="block rounded-2xl outline-none focus-visible:ring-4 focus-visible:ring-ring/35 [&>div]:h-full">
           <KpiCard
             icon={Target}
             label="K oslovení dnes"
@@ -494,12 +488,12 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           inbox={inbox}
           today={today}
           calendarHref={isSales ? undefined : "/calendar"}
-          {...rise(5)}
+         
         />
 
         <div className="grid min-w-0 items-start gap-4 sm:grid-cols-2 xl:grid-cols-1">
-          {revenue && revenue.data.length > 1 && <IncomeChart series={revenue} {...rise(6)} />}
-          <DealsCard sales={sales} {...rise(7)} />
+          {revenue && revenue.data.length > 1 && <IncomeChart series={revenue} />}
+          <DealsCard sales={sales} />
         </div>
       </div>
 
@@ -510,7 +504,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             title="Peníze"
             icon={Wallet}
             href="/invoices"
-            step={8}
             lead={formatCurrency(money.mrr)}
             leadLabel={<>pravidelně měsíčně (MRR), ročně {formatCurrency(money.mrr * 12)}</>}
             visual={<Progress value={money.paid} max={money.invoiced} label="Zaplaceno z vyfakturovaného tento měsíc" className="bg-[var(--st-green-dot)]" />}
@@ -541,7 +534,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
           title="Klienti"
           icon={Users}
           href="/clients"
-          step={9}
           lead={clients.active}
           leadLabel={`${plural(clients.active, "aktivní klient", "aktivní klienti", "aktivních klientů")}${isSales ? " (tvoji)" : ""}`}
           visual={
@@ -564,7 +556,6 @@ export function DashboardClient({ data }: { data: DashboardData }) {
             title="Provoz"
             icon={Wrench}
             href="/backlog"
-            step={10}
             lead={ops.open}
             leadLabel={`${plural(ops.open, "otevřený úkol", "otevřené úkoly", "otevřených úkolů")} v Backlogu`}
             visual={

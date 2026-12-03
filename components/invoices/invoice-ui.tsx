@@ -71,7 +71,7 @@ export function InvoiceDueCell({ dueAt, status }: { dueAt: string | null; status
       diff < 0 ? (
         <span className="font-medium text-destructive">{daysLabel(-diff)} po splatnosti</span>
       ) : diff === 0 ? (
-        <span className="font-medium text-amber-600 dark:text-amber-400">splatná dnes</span>
+        <span className="font-medium text-st-yellow-fg">splatná dnes</span>
       ) : (
         <span className="text-muted-foreground">za {daysLabel(diff)}</span>
       );

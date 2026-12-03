@@ -67,7 +67,8 @@ export function ProspectForm({
   const [category, setCategory] = useState(prospect?.category ?? "");
   const [portalUrl, setPortalUrl] = useState(prospect?.portalUrl ?? "");
   const [demoUrl, setDemoUrl] = useState(prospect?.demoUrl ?? "");
-  // Chyby se ukážou u pole hned po jeho opuštění (README, Formulář v okně).
+  // Prázdné povinné jméno je chyba až po odeslání nebo po prvním psaní (okno samo zaměří
+  // první pole, chyba hned po přesunu fokusu by strašila). Špatný e-mail se ukáže po opuštění pole.
   const [touched, setTouched] = useState({ name: false, email: false });
   const nameError = touched.name && !name.trim() ? "Vyplň jméno" : null;
   const emailError = touched.email ? emailProblem(email) : null;
@@ -147,8 +148,10 @@ export function ProspectForm({
         <Input
           id="prospect-name"
           value={name}
-          onChange={(e) => setName(e.target.value)}
-          onBlur={() => setTouched((t) => ({ ...t, name: true }))}
+          onChange={(e) => {
+            setName(e.target.value);
+            setTouched((t) => (t.name ? t : { ...t, name: true }));
+          }}
           aria-invalid={!!nameError}
           aria-describedby={nameError ? "prospect-name-error" : undefined}
           required

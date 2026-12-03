@@ -183,8 +183,8 @@ export function TicketDetailClient({
   return (
     <div className={cn(!inModal && "max-w-5xl space-y-4")}>
       {archived && (
-        <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 dark:border-amber-700 dark:bg-amber-950">
-          <p className="text-sm font-medium text-amber-800 dark:text-amber-300">
+        <div className="flex items-center justify-between gap-3 rounded-2xl border border-st-yellow-dot/50 bg-st-yellow-bg p-4">
+          <p className="text-sm font-medium text-st-yellow-fg">
             Archivováno {formatDate(ticket.deletedAt)}
           </p>
           {canArchive && (

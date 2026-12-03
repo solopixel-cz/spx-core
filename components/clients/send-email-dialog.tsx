@@ -256,7 +256,7 @@ export function SendEmailDialog({
                 title="Náhled e-mailu"
               />
             ) : (
-              <div className="flex h-40 items-center justify-center px-6 text-center text-sm text-slate-500 md:h-[60dvh]">
+              <div className="flex h-40 items-center justify-center px-6 text-center text-sm text-muted-foreground md:h-[60dvh]">
                 {custom === null && templateId ? (
                   <Loader2 className="h-5 w-5 animate-spin" />
                 ) : (

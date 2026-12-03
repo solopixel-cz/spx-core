@@ -44,12 +44,12 @@ export const INTERNAL_LABEL = "Interní";
 
 // Barva štítku podle jeho textu: stejný štítek má všude stejnou barvu.
 const TAG_COLORS = [
-  "bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-300",
-  "bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-300",
-  "bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300",
-  "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-300",
-  "bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-300",
-  "bg-teal-100 text-teal-800 dark:bg-teal-500/15 dark:text-teal-300",
+  "bg-st-blue-bg text-st-blue-fg",
+  "bg-st-yellow-bg text-st-yellow-fg",
+  "bg-st-green-bg text-st-green-fg",
+  "bg-st-red-bg text-st-red-fg",
+  "bg-st-mint-bg text-st-mint-fg",
+  "bg-st-gray-bg text-st-gray-fg",
 ];
 
 export function tagColor(tag: string): string {
