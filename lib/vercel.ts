@@ -108,3 +108,18 @@ export async function upsertGlobalConfig(items: Record<string, unknown>): Promis
     items: Object.entries(items).map(([key, value]) => ({ operation: "upsert", key, value })),
   });
 }
+
+/** Přečte položku z Global Config; chybějící položka = null. */
+export async function getGlobalConfigItem<T>(key: string): Promise<T | null> {
+  const { configId } = env();
+  try {
+    const item = await call<{ value?: T }>(
+      "GET",
+      `/v1/global-config/${encodeURIComponent(configId ?? "")}/item/${encodeURIComponent(key)}`
+    );
+    return item.value ?? null;
+  } catch (e) {
+    if (e instanceof VercelError && e.status === 404) return null;
+    throw e;
+  }
+}

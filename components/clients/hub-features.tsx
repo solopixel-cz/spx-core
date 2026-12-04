@@ -13,6 +13,8 @@ import {
   HUB_FEATURE_INFO,
   HUB_FEATURE_REQUIRES,
   hubFeatureDependents,
+  hubFeaturePlanLabels,
+  planAllowsHubFeature,
   type HubFeature,
   type HubFeatures,
 } from "@/lib/hub-features";
@@ -38,6 +40,7 @@ export function HubSection({
   invitedAt,
   lastSignInAt,
   inviteHref,
+  plans,
 }: {
   clientId: string;
   features: HubFeatures;
@@ -45,17 +48,25 @@ export function HubSection({
   lastSignInAt: string | null;
   /** Odkaz na pozvánku (bez e-mailu nebo u archivovaného klienta chybí). */
   inviteHref?: string;
+  /** Tarify nezrušených předplatných vizitky; chybí (obchodník předplatné nevidí) = hlídá jen server. */
+  plans?: (string | null)[];
 }) {
   const router = useRouter();
   const [state, setState] = useState(features);
   const [saving, setSaving] = useState<HubFeature | null>(null);
   const activeCount = (Object.keys(state) as HubFeature[]).filter((f) => state[f]).length;
 
+  const planBlocked = (feature: HubFeature) => plans !== undefined && !planAllowsHubFeature(feature, plans);
+
   async function toggle(feature: HubFeature) {
     const enabled = !state[feature];
     const required = HUB_FEATURE_REQUIRES[feature];
     if (enabled && required && !state[required]) {
       toast.warning(`Nejdřív zapněte ${HUB_FEATURES[required]}, ${HUB_FEATURES[feature]} na ně navazují.`);
+      return;
+    }
+    if (enabled && planBlocked(feature)) {
+      toast.warning(`${HUB_FEATURES[feature]} jdou zapnout jen s tarifem ${hubFeaturePlanLabels(feature)}.`);
       return;
     }
     const before = state;
@@ -110,7 +121,10 @@ export function HubSection({
               {group.features.map((feature) => {
                 const on = state[feature];
                 const required = HUB_FEATURE_REQUIRES[feature];
-                const blocked = !on && required !== undefined && !state[required];
+                // Tarif hlídá server; karta přepínač zašedí, když předplatná zná (obchodník je nevidí).
+                const planLabels = hubFeaturePlanLabels(feature);
+                const blockedByPlan = !on && planBlocked(feature);
+                const blocked = (!on && required !== undefined && !state[required]) || blockedByPlan;
                 return (
                   <li key={feature} className={cn("flex items-center gap-3 px-4 py-3", blocked && "opacity-60")}>
                     <div className="min-w-0 flex-1">
@@ -118,6 +132,7 @@ export function HubSection({
                       <p className="text-xs text-muted-foreground">
                         {HUB_FEATURE_INFO[feature]}
                         {required && ` · vyžaduje ${HUB_FEATURES[required]}`}
+                        {planLabels && ` · jen tarif ${planLabels}`}
                       </p>
                     </div>
                     <button
@@ -127,7 +142,15 @@ export function HubSection({
                       aria-label={HUB_FEATURES[feature]}
                       disabled={saving !== null}
                       onClick={() => toggle(feature)}
-                      title={blocked ? `Nejdřív zapněte ${HUB_FEATURES[required!]}` : on ? "Kliknutím vypnete" : "Kliknutím zapnete"}
+                      title={
+                        blockedByPlan
+                          ? `Jen s tarifem ${planLabels}`
+                          : blocked
+                            ? `Nejdřív zapněte ${HUB_FEATURES[required!]}`
+                            : on
+                              ? "Kliknutím vypnete"
+                              : "Kliknutím zapnete"
+                      }
                       className={cn(
                         "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60",
                         on ? "bg-primary" : "bg-muted-foreground/30"

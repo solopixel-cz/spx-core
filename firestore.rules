@@ -261,5 +261,27 @@ service cloud.firestore {
     match /lectureRatings/{ratingId} {
       allow read, write: if false;
     }
+
+    // Rezervace schůzek (spx-hub, spec/assign/zadani-rezervace.md, bod 4): nastavení
+    // dostupnosti, typy schůzek, připojené kalendáře, samotné rezervace a zámky proti
+    // dvojímu obsazení. Čte i zapisuje výhradně spx-hub přes Admin SDK (veřejná záložka
+    // Schůzka na vizitce i správa v HUBu jdou přes jeho route handlery), klientský SDK nic.
+    // V `bookingCalendars` leží zašifrovaná tajemství kalendářů, v `bookings` osobní údaje
+    // klientů — ani tým je tudy nečte.
+    match /bookingSettings/{instanceId} {
+      allow read, write: if false;
+    }
+    match /bookingTypes/{typeId} {
+      allow read, write: if false;
+    }
+    match /bookingCalendars/{calendarId} {
+      allow read, write: if false;
+    }
+    match /bookings/{bookingId} {
+      allow read, write: if false;
+    }
+    match /bookingLocks/{lockId} {
+      allow read, write: if false;
+    }
   }
 }

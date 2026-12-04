@@ -1,6 +1,7 @@
 import type { Firestore } from "firebase-admin/firestore";
 import {
   addProjectDomain,
+  getGlobalConfigItem,
   getProjectDomain,
   removeProjectDomain,
   updateProjectDomainRedirect,
@@ -52,10 +53,50 @@ export async function buildCardsMap(db: Firestore): Promise<CardsMap> {
   return map;
 }
 
-/** Přepíše mapu v Global Config. Bez env nic nedělá a vrátí false. */
+/** Kolik vizitek smí z mapy zmizet najednou bez `force` (smazání vizitky, archivace klienta). */
+const MAX_REMOVED_CARDS = 2;
+
+/** Nová mapa by z vizitek najednou vyřadila víc vizitek, než je běžné. */
+export class CardsMapShrinkError extends Error {
+  constructor(public removed: string[], public before: number, public after: number) {
+    const sample = removed.slice(0, 5).join(", ") + (removed.length > 5 ? " a další" : "");
+    super(
+      `Mapa vizitek se nepřepsala: zmizelo by ${removed.length} vizitek z ${before} (${sample}). ` +
+        "Nejspíš je CRM připojené k jiné databázi (lokálně nebo preview)."
+    );
+  }
+}
+
+/**
+ * Zapíše mapu do Global Config s pojistkou: když by z ní najednou zmizelo víc než
+ * MAX_REMOVED_CARDS vizitek, nezapíše nic a vyhodí CardsMapShrinkError. Tak 3. 12. 2026
+ * přepsalo CRM mapu skoro prázdnou a žádná vizitka nešla otevřít. `force` pojistku vypne.
+ * Když současnou mapu nejde přečíst, zapíše se a vrátí varování.
+ */
+export async function writeCardsMap(map: CardsMap, { force = false } = {}): Promise<string[]> {
+  const warnings: string[] = [];
+  if (!force) {
+    let current: CardsMap | null = null;
+    try {
+      current = await getGlobalConfigItem<CardsMap>("cards");
+    } catch (e) {
+      console.error("[card-deploy] současnou mapu nejde přečíst", e);
+      warnings.push("Pojistku mapy vizitek nešlo ověřit (současná mapa se nenačetla), zapsáno bez kontroly.");
+    }
+    const before = Object.keys(current?.cards ?? {});
+    const removed = before.filter((slug) => !map.cards[slug]);
+    if (removed.length > MAX_REMOVED_CARDS) {
+      throw new CardsMapShrinkError(removed, before.length, Object.keys(map.cards).length);
+    }
+  }
+  await upsertGlobalConfig({ cards: map });
+  return warnings;
+}
+
+/** Přepíše mapu v Global Config (s pojistkou, viz writeCardsMap). Bez env nic nedělá a vrátí false. */
 export async function syncCardsConfig(db: Firestore): Promise<boolean> {
   if (!vercelConfigured()) return false;
-  await upsertGlobalConfig({ cards: await buildCardsMap(db) });
+  await writeCardsMap(await buildCardsMap(db));
   return true;
 }
 
