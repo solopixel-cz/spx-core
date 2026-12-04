@@ -57,6 +57,7 @@ Klienti — **osoba** (typicky finanční poradce) nebo **firma** (fáze 34A).
     search?: boolean         // Vyhledávání (Google Search Console, hub /search), nezávislé na stats
     references?: boolean     // Reference (sběr a zveřejnění)
     lectures?: boolean       // Přednášky (zadání #25), na tarif vázané není
+    booking?: boolean        // Rezervace schůzek (zadání rezervací): zapnout jde jen s nezrušeným předplatným vizitky v tarifu pro/summit (Růst, Náskok), hlídá PATCH /api/clients/[id]/hub-features (HUB_FEATURE_PLANS)
   }
 }
 ```
@@ -1060,9 +1061,12 @@ Hlas posluchače z vizitky. ID = sha256(lectureId:email).slice(0, 28), když pos
 
 Lektor vidí Líbila / Nelíbila, odpovědi a e-maily (export CSV); e-mail smí smazat (GDPR), hlas zůstane. Audit v `hubAuditLog` s `clientId` a `lectureId` (akce `lecture.*` a `rating.*`). Limity proti spamu v `hubRateLimits` pod klíčem `lecture-{lectureId}`.
 
+### Rezervace schůzek (spx-hub): `bookingSettings`, `bookingTypes`, `bookingCalendars`, `bookings`, `bookingLocks`
+Vlastní „Calendly“ pro vizitky. Tvar kolekcí, šifrování tajemství kalendářů (`BOOKING_ENCRYPTION_KEY`, AES-256-GCM) a výpočet volných termínů popisuje zadání `spx-hub/spec/assign/zadani-rezervace.md` (bod 4) a `spx-hub/spec/plans/rezervace/progress.md`. `bookingSettings` má ID = id instance (`instances`), jedna vizitka = jedno nastavení. Osobní údaje v `bookings` se 12 měsíců po schůzce anonymizují (cron v hubu). Funkci zapíná tým v CRM (`clients.hubFeatures.booking`, jen tarif Růst a Náskok). Zapisuje a čte jen spx-hub přes Admin SDK, rules vše zakazují.
+
 ## Security rules — principy
 
-- Vše jen pro **tým** — helper `isTeam()` = přihlášený s claimem `role` v `admin | member | sales`. Firebase Auth je sdílený s klientskou zónou **spx-hub**: klientské účty mají claims `{ role: 'client', clientId }` a do SPX Core nesmí nic (ani rules, ani aplikace — `getCurrentUser()` vrací `null`, session cookie se pro ně nevytvoří). Účet bez role claimu nemá přístup nikam. Výjimky bez přihlášení: `card-tokens` (get, označení `usedAt`), `card-submissions` (create), Storage `cards/`. Do spx-hub se kromě klientů smí přihlásit i **admin týmu** (`role == 'admin'`, správa referencí všech vizitek); `member` a `sales` ne. Kolekce hubu (`hubLoginCodes`, `hubProjects`, `hubReferences`, `hubAuditLog`, `hubInvites`, `hubGuide`, `hubNotifications`, `hubPushSubscriptions`, `lectures`, `lectureRatings`) jsou pro klientský SDK zakázané.
+- Vše jen pro **tým** — helper `isTeam()` = přihlášený s claimem `role` v `admin | member | sales`. Firebase Auth je sdílený s klientskou zónou **spx-hub**: klientské účty mají claims `{ role: 'client', clientId }` a do SPX Core nesmí nic (ani rules, ani aplikace — `getCurrentUser()` vrací `null`, session cookie se pro ně nevytvoří). Účet bez role claimu nemá přístup nikam. Výjimky bez přihlášení: `card-tokens` (get, označení `usedAt`), `card-submissions` (create), Storage `cards/`. Do spx-hub se kromě klientů smí přihlásit i **admin týmu** (`role == 'admin'`, správa referencí všech vizitek); `member` a `sales` ne. Kolekce hubu (`hubLoginCodes`, `hubProjects`, `hubReferences`, `hubAuditLog`, `hubInvites`, `hubGuide`, `hubNotifications`, `hubPushSubscriptions`, `lectures`, `lectureRatings`, `bookingSettings`, `bookingTypes`, `bookingCalendars`, `bookings`, `bookingLocks`) jsou pro klientský SDK zakázané.
 - Zápis do `users` a mazání čehokoli jen `role == 'admin'` (z custom claims).
 - `activity` je append-only (no update/delete).
 - Klientský SDK zapisuje jen tam, kde je realtime UX (leads.stage, tickets); zbytek přes Route Handlers s admin SDK.

@@ -2,6 +2,18 @@
 
 Nejnovější záznamy nahoře.
 
+## 2026-12-03: Rezervace, fáze 1 v CRM (v2.1.0, větev feat/rezervace)
+
+- Základ je Karlův commit fáze 1 (2. 12.), rebasnutý na `devel` s novým vzhledem 2.0.0: funkce HUBu **Rezervace** (`clients.hubFeatures.booking`) ve skupině Schůzky, jen tarif Růst a Náskok (`HUB_FEATURE_PLANS`), hlídá `PATCH /api/clients/[id]/hub-features` (409). `firestore.rules`: zákaz `bookingSettings`, `bookingTypes`, `bookingCalendars`, `bookings`, `bookingLocks` pro klientský SDK, nasadit `firebase deploy --only firestore`.
+- Doplněno: karta HUB přepínač u jiného tarifu zašedí (tarify z předplatných vizitky; obchodník je nevidí, u něj hlídá jen server), `data-model.md` s `hubFeatures.booking` a odkazem na kolekce v hubu.
+- Rezervace do CRM nechodí (Lukáš, 2. 12.): v zadání bod 12.4, zdroj poptávky `rezervace` v leads odpadá.
+
+## 2026-12-03: Pojistka mapy vizitek (v2.0.1)
+
+- 3. 12. po nasazení 2.0.0 nešla otevřít žádná vizitka: mapa `cards` v Global Config byla přepsaná skoro prázdná (proxy spx-dbc vracela „Vizitka nenalezena“). Kód mapy se nezměnil; nejspíš ji přepsalo CRM připojené k jiné databázi (lokální `.env.local` nebo preview s `VERCEL_*`). Opraveno tlačítkem Synchronizovat všechny vizitky.
+- `writeCardsMap()` v `lib/card-deploy.ts`: před zápisem přečte současnou mapu (`getGlobalConfigItem` v `lib/vercel.ts`) a když by zmizely víc než 2 vizitky najednou, nezapíše nic (`CardsMapShrinkError`). Platí pro uložení, vytvoření i smazání vizitky a archivaci klienta. `POST /api/instances/sync` vrací 409 `cards-shrink`, tlačítko nabídne „Přesto přepsat“ (`force`). Když současnou mapu nejde přečíst, zapíše se s varováním. Synchronizace teď nejdřív zapíše mapu, až pak dorovná domény.
+- Ověřeno: tsc, eslint. Proti Vercelu neověřeno (token jen na produkci).
+
 ## 2026-12-01: Moje fakturace pod vlastním IČO (v1.58.0)
 
 - Nová sekce **Moje fakturace** (`/my-invoices`, Finance) pro faktury pod vlastním IČO, mimo fakturaci SoloPixelu (ta dál bere `settings/company`). Vidí ji jen účet s `users/{uid}.ownInvoicing: true` (přepínač v Nastavení → Uživatelé, jen pro admin/member); menu a hledání řeší `NavFeature` v `lib/nav.ts`.
