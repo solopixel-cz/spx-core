@@ -56,7 +56,7 @@ const kindTone: Record<string, string> = {
   call: "bg-mint text-navy",
   email: "bg-mint-soft text-teal",
   note: "bg-mint-soft text-teal",
-  status_change: "bg-navy text-mint dark:bg-mint dark:text-navy",
+  status_change: "bg-emph text-emph-mark dark:bg-mint dark:text-navy",
   system: "bg-muted text-muted-foreground",
 };
 

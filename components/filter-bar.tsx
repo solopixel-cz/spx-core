@@ -71,7 +71,7 @@ export function FilterChips<K extends string>({
           >
             {o.label}
             {o.count !== undefined && (
-              <em className={cn("not-italic tabular-nums", on ? "text-mint dark:text-navy" : "text-muted-foreground")}>
+              <em className={cn("not-italic tabular-nums", on ? "text-primary-foreground" : "text-muted-foreground")}>
                 {o.count}
               </em>
             )}

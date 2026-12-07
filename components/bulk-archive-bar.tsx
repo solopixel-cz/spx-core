@@ -144,7 +144,7 @@ export function BulkArchiveBar({
       <div
         role="toolbar"
         aria-label="Hromadné akce"
-        className="pointer-events-auto flex max-w-full animate-toast-in flex-wrap items-center gap-2 rounded-2xl border border-[#1F2A3F] bg-navy py-2 pr-2 pl-4 text-sm text-white shadow-[0_22px_40px_-20px_rgba(11,17,33,0.6)]"
+        className="pointer-events-auto flex max-w-full animate-toast-in flex-wrap items-center gap-2 rounded-2xl border border-float-border bg-float py-2 pr-2 pl-4 text-sm text-white shadow-[0_22px_40px_-20px_rgba(11,17,33,0.6)]"
       >
         {confirming ? (
           <>
