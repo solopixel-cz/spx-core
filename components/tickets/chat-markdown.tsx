@@ -17,7 +17,7 @@ function Links({ text }: { text: string }) {
         href={p.href}
         target="_blank"
         rel="noopener noreferrer"
-        className={cn("font-medium text-primary underline underline-offset-2 hover:opacity-80", p.text === p.href && "break-all")}
+        className={cn("font-medium text-teal underline underline-offset-2 hover:opacity-80", p.text === p.href && "break-all")}
       >
         {p.text}
       </a>

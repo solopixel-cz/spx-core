@@ -44,7 +44,7 @@ export default async function NotifikacePage() {
             />
             <p className="text-xs text-muted-foreground">
               Odběr do Google Kalendáře najdeš v{" "}
-              <Link href="/calendar" className="font-medium text-primary underline-offset-4 hover:underline">
+              <Link href="/calendar" className="font-medium text-teal underline-offset-4 hover:underline">
                 Kalendáři
               </Link>
               .

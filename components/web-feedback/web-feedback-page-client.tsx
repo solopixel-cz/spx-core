@@ -45,7 +45,7 @@ function Answer({ row }: { row: WebFeedbackRow }) {
         <p className="text-sm">
           <span className="text-muted-foreground">Kontakt: </span>
           {row.prospectId ? (
-            <Link href={`/prospects/${row.prospectId}`} className="relative text-primary hover:underline">
+            <Link href={`/prospects/${row.prospectId}`} className="relative text-teal hover:underline">
               {row.contact}
             </Link>
           ) : (

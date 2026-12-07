@@ -77,7 +77,7 @@ export function WebInquiryCard({
                 href={linkHref(inquiry.link)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-primary hover:underline"
+                className="inline-flex items-center gap-1 text-teal hover:underline"
               >
                 {inquiry.link}
                 <ExternalLink className="h-3 w-3 shrink-0" />
