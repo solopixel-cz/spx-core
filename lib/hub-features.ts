@@ -48,14 +48,15 @@ export const HUB_FEATURE_REQUIRES: Partial<Record<HubFeature, HubFeature>> = {
  * (`/api/clients/[id]/hub-features`), karta to jen píše k funkci.
  */
 export const HUB_FEATURE_PLANS: Partial<Record<HubFeature, readonly PlanKey[]>> = {
-  booking: ["pro", "summit"],
+  booking: ["pro", "summit"], // summit = zrušený Náskok, stávající předplatná rezervace dál mají
 };
 
 /** Názvy tarifů, které funkci odemykají, do textu v UI i do chyby ze serveru. */
 export function hubFeaturePlanLabels(feature: HubFeature): string | null {
   const plans = HUB_FEATURE_PLANS[feature];
   if (!plans?.length) return null;
-  return plans.map((p) => PLANS[p].label).join(" nebo ");
+  // Zrušené tarify (Náskok) se v textu nenabízí, server je ale dál pustí.
+  return plans.filter((p) => !PLANS[p].legacy).map((p) => PLANS[p].label).join(" nebo ");
 }
 
 /** Má klient tarif, který funkci odemyká? Bez požadavku na tarif vždy ano. */
