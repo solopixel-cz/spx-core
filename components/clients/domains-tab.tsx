@@ -117,7 +117,7 @@ export function DomainsTab({
                         href={domainHref(d.name)}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 font-medium hover:text-primary hover:underline"
+                        className="inline-flex items-center gap-1.5 font-medium hover:text-teal hover:underline"
                       >
                         {d.name}
                         <ExternalLink className="h-3 w-3 text-muted-foreground" />
@@ -177,7 +177,7 @@ export function DomainsTab({
                     href={domainHref(d.name)}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="relative inline-flex items-center gap-1.5 hover:text-primary hover:underline"
+                    className="relative inline-flex items-center gap-1.5 hover:text-teal hover:underline"
                   >
                     {d.name}
                     <ExternalLink className="h-3 w-3 text-muted-foreground" />

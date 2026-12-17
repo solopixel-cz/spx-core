@@ -128,7 +128,7 @@ export function SubmissionDetailClient({ submission: s }: { submission: Submissi
               />
             </a>
           ) : (
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary md:size-16">
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-primary/10 text-teal md:size-16">
               <User className="h-6 w-6" />
             </div>
           )}

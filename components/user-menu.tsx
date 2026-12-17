@@ -36,7 +36,7 @@ function MeAvatar({ user }: { user: MenuUser }) {
     // eslint-disable-next-line @next/next/no-img-element
     <img src={user.photoURL} alt="" className="size-9 shrink-0 rounded-[10px] object-cover" />
   ) : (
-    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-navy text-[13px] font-bold text-mint dark:bg-mint dark:text-navy">
+    <span className="flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-emph text-[13px] font-bold text-emph-mark dark:bg-mint dark:text-navy">
       {initials(user.displayName)}
     </span>
   );

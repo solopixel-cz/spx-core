@@ -11,6 +11,20 @@ Nejnovější záznamy nahoře.
 - `npm test` (node:test přes tsx) pro pravidla týmu, první testy v repu. Firestore rules ani indexy se nemění.
 - Ověřeno: tsc, eslint, build v kopii repa, 10 testů, API proti napodobenině Firestore v paměti, záložka v prohlížeči s umělými daty (i 390 px). Proti skutečné databázi a Storage neověřeno.
 
+## 2026-12-07: Měkčí světlý režim (v2.2.0)
+
+- Světlý režim bez černých tlačítek (varianta A1 „Světlejší teal“, po návrzích A/B/C a zesvětlení A): `--primary` `#7DD8CB` s textem `#0B3B37` (7,4:1), hover `--primary-hover` `#6FD3C4`, zaškrtávátko zůstává sytá teal (`--check`), text břidlicový `#1F2937`, popisky `#5B6472`, aktivní menu světlá mint pilulka (`--sidebar-primary`), navy pilulka stavu je světlá teal.
+- Nové tokeny místo natvrdo `bg-navy`: `--emph` / `--emph-foreground` / `--emph-mark` (odznaky, dnešek, avatar, události) a `--float` / `--float-border` (toast, lišta hromadných akcí, souhrn faktury). V tmavém režimu mají původní hodnoty, tmavý režim se nemění.
+- Odkazy a ikony s `text-primary` jsou `text-teal` (světlá teal jako text by neměla kontrast; v tmavém je teal = primary, beze změny).
+- Zůstává navy: blok kódu v chatu tiketu a ztmavení pod okny.
+- Ověřeno: lint (0 chyb), build, přihlašovací stránka lokálně; backlog, detail tiketu a nová faktura (A1 znovu backlog) náhledem tokenů vložených do produkce v prohlížeči (lokálně se bez hesla nešlo přihlásit, emulátor tu nejede).
+
+## 2026-12-07: Náskok jako zrušený tarif (v2.2.0, větev feature/odebrat-naskok)
+
+- Ticket ZMĚNA CENÍKU: web a vizitky Náskok ruší (spx-web #175, spx-dbc #307). V datech ho mají 2 aktivní předplatná (Lada Kaletová, Karel Kaleta, 749 Kč/měs), proto Karel zvolil: tarif v kódu zůstává jako skrytý legacy, data se nemění.
+- `lib/plans.ts`: `summit` má `legacy: true`, nový `ACTIVE_PLAN_KEYS` (bez zrušených). `PLAN_KEYS` dál validuje uložená data (zod), `planLabel` dál ukazuje „Náskok“ (i u starých poptávek z webu).
+- Formulář předplatného nabízí jen Start a Růst; Náskok jen u předplatného, které ho už má („Náskok (zrušený tarif)“). Ceník ve faktuře („Z ceníku“) jen Start a Růst. Fakturace (cron, faktury) beze změny.
+- Rezervace (`HUB_FEATURE_PLANS.booking`) dál pouští `summit`, text v UI ukazuje jen „Růst“.
 ## 2026-12-03: Rezervace, fáze 1 v CRM (v2.1.0, větev feat/rezervace)
 
 - Základ je Karlův commit fáze 1 (2. 12.), rebasnutý na `devel` s novým vzhledem 2.0.0: funkce HUBu **Rezervace** (`clients.hubFeatures.booking`) ve skupině Schůzky, jen tarif Růst a Náskok (`HUB_FEATURE_PLANS`), hlídá `PATCH /api/clients/[id]/hub-features` (409). `firestore.rules`: zákaz `bookingSettings`, `bookingTypes`, `bookingCalendars`, `bookings`, `bookingLocks` pro klientský SDK, nasadit `firebase deploy --only firestore`.

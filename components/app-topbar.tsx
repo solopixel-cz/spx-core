@@ -104,7 +104,7 @@ export function AppTopbar({
             <SheetTitle className="flex h-16 items-center gap-2.5 border-b px-4">
               <BrandMark className="size-7 shrink-0" />
               <span className="font-heading text-[21px] font-extrabold tracking-[-0.5px]">SoloPixel</span>
-              <span className="rounded-md bg-navy px-[7px] py-[3px] font-sans text-[11px] leading-none font-bold text-mint dark:bg-mint/15">Core</span>
+              <span className="rounded-md bg-emph px-[7px] py-[3px] font-sans text-[11px] leading-none font-bold text-emph-mark dark:bg-mint/15">Core</span>
             </SheetTitle>
             <MobileSidebar role={user.role} features={features} counts={counts} user={user} />
           </SheetContent>

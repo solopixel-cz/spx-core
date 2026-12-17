@@ -19,7 +19,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { PLANS, SERVICE_LABELS, billedMonths, subscriptionLabel, type PlanKey } from "@/lib/plans";
+import { ACTIVE_PLAN_KEYS, PLANS, SERVICE_LABELS, billedMonths, subscriptionLabel, type PlanKey } from "@/lib/plans";
 import {
   subscriptionFormSchema,
   subscriptionServices,
@@ -156,6 +156,12 @@ export function SubscriptionForm({
     setValue("priceMonthly", PLANS[plan].defaultPrice);
   }
 
+  // Zrušený tarif (Náskok) jde v nabídce jen u předplatného, které ho už má.
+  const savedPlan = subscription?.plan as PlanKey | undefined;
+  const planOptions = savedPlan && PLANS[savedPlan]?.legacy && !ACTIVE_PLAN_KEYS.includes(savedPlan)
+    ? [...ACTIVE_PLAN_KEYS, savedPlan]
+    : ACTIVE_PLAN_KEYS;
+
   // Živý náhled ceny ve formuláři — kolik klient reálně zaplatí.
   const wPrice = Number(watch("priceMonthly")) || 0;
   const wCycle = watch("billingCycle");
@@ -183,14 +189,16 @@ export function SubscriptionForm({
           <div className="space-y-2">
             <Label>Tarif</Label>
             <Select
-              items={Object.fromEntries(Object.entries(PLANS).map(([k, v]) => [k, v.label]))}
+              items={Object.fromEntries(planOptions.map((k) => [k, PLANS[k].label]))}
               value={watch("plan") ?? ""}
               onValueChange={handlePlanChange}
             >
               <SelectTrigger><SelectValue placeholder="Vyberte tarif" /></SelectTrigger>
               <SelectContent>
-                {Object.entries(PLANS).map(([k, v]) => (
-                  <SelectItem key={k} value={k}>{v.label}</SelectItem>
+                {planOptions.map((k) => (
+                  <SelectItem key={k} value={k}>
+                    {PLANS[k].label}{PLANS[k].legacy ? " (zrušený tarif)" : ""}
+                  </SelectItem>
                 ))}
               </SelectContent>
             </Select>

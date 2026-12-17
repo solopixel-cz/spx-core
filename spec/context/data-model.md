@@ -182,7 +182,7 @@ Předplatné. Klient jich může mít **víc** (fáze 34C), např. vizitka + spr
 {
   clientId: string
   service?: 'card' | 'web' | 'other'  // chybí = 'card' (stávající data)
-  plan?: 'basic' | 'pro' | 'summit'  // jen vizitka (PLANS: Start 349 / Růst 549 / Náskok 749, jako web)
+  plan?: 'basic' | 'pro' | 'summit'  // jen vizitka (PLANS: Start 349 / Růst 549, jako web; Náskok 749 = zrušený legacy tarif, nejde vybrat u nového předplatného, stávající běží dál)
   label?: string             // vlastní název (web / jiné: povinný, např. „Správa webu")
   instanceId?: string        // volitelná vazba na vizitku / web
   priceMonthly: number       // CZK, VŽDY měsíční cena; roční fakturace = billedMonths(): vizitka 10 × (2 měsíce zdarma), web/jiné 12 ×
@@ -909,6 +909,7 @@ Reference od zákazníků poradce z veřejného formuláře. Nic se nezveřejní
   publishedAt?: Timestamp
   publishedBy?: string       // e-mail toho, kdo zveřejnil
   publishSource?: 'manual'   // později 'auto'
+  authorCardSlug?: string    // vizitka autora reference (instances.advisorSlug), nastavuje jen admin; veřejné API z ní dělá authorCardUrl (web solopixel.cz)
   reply?: {                  // odpověď poradce, jen jednou (spx-hub spec/zadani-reference-odpoved.md)
     text?: string            // 10–500 znaků; po smazání odpovědi pole chybí
     createdAt: Timestamp
@@ -962,7 +963,7 @@ Kdo, kdy a co udělal s referencemi a projekty referencí, a s checklistem Prův
   level?: number             // guide.level: dosažená úroveň 1–3
   referenceId?: string
   action: 'reference.created' | 'reference.published' | 'reference.hidden' | 'reference.deleted'
-        | 'reference.replied' | 'reference.replyDeleted'
+        | 'reference.replied' | 'reference.replyDeleted' | 'reference.authorCardSet'
         | 'project.created' | 'project.updated' | 'project.tokenRegenerated'
         | 'guide.task_done' | 'guide.task_undone' | 'guide.level'
   actorEmail?: string        // prázdné = zákazník přes veřejný formulář

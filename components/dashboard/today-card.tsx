@@ -100,7 +100,7 @@ export function TodayCard({
           const isToday = day === today;
           const cell = (
             <>
-              <span className={cn("text-[11px] font-bold lowercase", isToday ? "text-mint" : "text-muted-foreground")}>{weekday}</span>
+              <span className={cn("text-[11px] font-bold lowercase", isToday ? "text-emph-mark" : "text-muted-foreground")}>{weekday}</span>
               <span className="text-[17px] leading-none font-extrabold tabular-nums">{Number(day.slice(8))}</span>
               <span className="flex h-1.5 items-center gap-0.5">
                 {list.slice(0, 4).map((e) => (
@@ -111,7 +111,7 @@ export function TodayCard({
           );
           const cls = cn(
             "flex flex-col items-center gap-1.5 rounded-[14px] py-2.5 transition-colors duration-150",
-            isToday ? "bg-navy text-white dark:bg-transparent dark:text-foreground dark:shadow-[inset_0_0_0_1.5px_var(--mint)]" : calendarHref && "hover:bg-hover"
+            isToday ? "bg-emph text-emph-foreground dark:bg-transparent dark:text-foreground dark:shadow-[inset_0_0_0_1.5px_var(--mint)]" : calendarHref && "hover:bg-hover"
           );
           return calendarHref ? (
             <Link key={day} href={`${calendarHref}?d=${day}`} title={list.map((e) => e.title).join("\n") || "Nic"} className={cls}>
