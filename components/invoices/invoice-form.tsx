@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { InitialsAvatar } from "@/components/name-cell";
-import { PLANS, PLAN_KEYS, subscriptionLabel } from "@/lib/plans";
+import { ACTIVE_PLAN_KEYS, PLANS, subscriptionLabel } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import {
   invoiceFormSchema,
@@ -441,7 +441,7 @@ export function InvoiceForm({
                 <ReceiptText /> Z ceníku
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
-                {PLAN_KEYS.map((key) => {
+                {ACTIVE_PLAN_KEYS.map((key) => {
                   const description = subscriptionLabel({ service: "card", plan: key });
                   const price = PLANS[key].defaultPrice;
                   return (

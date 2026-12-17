@@ -2,6 +2,12 @@
 
 Nejnovější záznamy nahoře.
 
+## 2026-12-07: Náskok jako zrušený tarif (v2.2.0, větev feature/odebrat-naskok)
+
+- Ticket ZMĚNA CENÍKU: web a vizitky Náskok ruší (spx-web #175, spx-dbc #307). V datech ho mají 2 aktivní předplatná (Lada Kaletová, Karel Kaleta, 749 Kč/měs), proto Karel zvolil: tarif v kódu zůstává jako skrytý legacy, data se nemění.
+- `lib/plans.ts`: `summit` má `legacy: true`, nový `ACTIVE_PLAN_KEYS` (bez zrušených). `PLAN_KEYS` dál validuje uložená data (zod), `planLabel` dál ukazuje „Náskok“ (i u starých poptávek z webu).
+- Formulář předplatného nabízí jen Start a Růst; Náskok jen u předplatného, které ho už má („Náskok (zrušený tarif)“). Ceník ve faktuře („Z ceníku“) jen Start a Růst. Fakturace (cron, faktury) beze změny.
+- Rezervace (`HUB_FEATURE_PLANS.booking`) dál pouští `summit`, text v UI ukazuje jen „Růst“.
 ## 2026-12-03: Rezervace, fáze 1 v CRM (v2.1.0, větev feat/rezervace)
 
 - Základ je Karlův commit fáze 1 (2. 12.), rebasnutý na `devel` s novým vzhledem 2.0.0: funkce HUBu **Rezervace** (`clients.hubFeatures.booking`) ve skupině Schůzky, jen tarif Růst a Náskok (`HUB_FEATURE_PLANS`), hlídá `PATCH /api/clients/[id]/hub-features` (409). `firestore.rules`: zákaz `bookingSettings`, `bookingTypes`, `bookingCalendars`, `bookings`, `bookingLocks` pro klientský SDK, nasadit `firebase deploy --only firestore`.

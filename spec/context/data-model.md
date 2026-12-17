@@ -164,7 +164,7 @@ Předplatné. Klient jich může mít **víc** (fáze 34C), např. vizitka + spr
 {
   clientId: string
   service?: 'card' | 'web' | 'other'  // chybí = 'card' (stávající data)
-  plan?: 'basic' | 'pro' | 'summit'  // jen vizitka (PLANS: Start 349 / Růst 549 / Náskok 749, jako web)
+  plan?: 'basic' | 'pro' | 'summit'  // jen vizitka (PLANS: Start 349 / Růst 549, jako web; Náskok 749 = zrušený legacy tarif, nejde vybrat u nového předplatného, stávající běží dál)
   label?: string             // vlastní název (web / jiné: povinný, např. „Správa webu")
   instanceId?: string        // volitelná vazba na vizitku / web
   priceMonthly: number       // CZK, VŽDY měsíční cena; roční fakturace = billedMonths(): vizitka 10 × (2 měsíce zdarma), web/jiné 12 ×
