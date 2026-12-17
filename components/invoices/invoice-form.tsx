@@ -26,7 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { InitialsAvatar } from "@/components/name-cell";
-import { PLANS, PLAN_KEYS, subscriptionLabel } from "@/lib/plans";
+import { ACTIVE_PLAN_KEYS, PLANS, subscriptionLabel } from "@/lib/plans";
 import { cn } from "@/lib/utils";
 import {
   invoiceFormSchema,
@@ -441,7 +441,7 @@ export function InvoiceForm({
                 <ReceiptText /> Z ceníku
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start" className="w-64">
-                {PLAN_KEYS.map((key) => {
+                {ACTIVE_PLAN_KEYS.map((key) => {
                   const description = subscriptionLabel({ service: "card", plan: key });
                   const price = PLANS[key].defaultPrice;
                   return (
@@ -473,7 +473,7 @@ export function InvoiceForm({
       <section className="animate-rise rounded-2xl border bg-card p-5 [--delay:120ms] lg:sticky lg:top-[92px]">
         <h2 className="mb-4 font-heading text-lg font-extrabold tracking-[-0.3px]">Souhrn</h2>
 
-        <div className="relative rounded-2xl bg-navy px-[18px] py-4 text-white">
+        <div className="relative rounded-2xl bg-float px-[18px] py-4 text-white">
           <span aria-hidden className="absolute top-4 right-4 size-4 rotate-[8deg] rounded-[4px] bg-mint" />
           <p className="text-[13px] text-white/70">K úhradě</p>
           <p className="mt-2 mb-1.5 font-heading text-[32px] leading-none font-extrabold tracking-[-1px] tabular-nums">

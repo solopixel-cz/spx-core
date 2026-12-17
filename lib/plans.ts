@@ -1,15 +1,20 @@
 /**
- * Tarify vizitky podle ceníku na webu (spx-web PricingBlock: start / growth / summit).
- * Klíče `basic` a `pro` zůstávají kvůli stávajícím datům, `summit` má stejný kód jako web.
+ * Tarify vizitky podle ceníku na webu (spx-web: start / growth).
+ * Klíče `basic` a `pro` zůstávají kvůli stávajícím datům.
+ * `summit` (Náskok) je zrušený tarif (ZMĚNA CENÍKU, 12/2026): `legacy` = nejde vybrat
+ * u nového předplatného ani v ceníku faktury, stávající předplatná ho dál mají a fakturují.
  */
-export const PLANS = {
+export const PLANS: Record<"basic" | "pro" | "summit", { label: string; defaultPrice: number; legacy?: true }> = {
   basic: { label: "Start", defaultPrice: 349 },
   pro: { label: "Růst", defaultPrice: 549 },
-  summit: { label: "Náskok", defaultPrice: 749 },
-} as const;
+  summit: { label: "Náskok", defaultPrice: 749, legacy: true },
+};
 
 export type PlanKey = keyof typeof PLANS;
+/** Všechny klíče včetně zrušených: validace uložených dat. */
 export const PLAN_KEYS = Object.keys(PLANS) as [PlanKey, ...PlanKey[]];
+/** Tarify v nabídce (nové předplatné, ceník faktury). */
+export const ACTIVE_PLAN_KEYS = PLAN_KEYS.filter((k) => !PLANS[k].legacy);
 
 /** Kód tarifu z poptávky na webu (/kontakt?plan=…) → název tarifu. */
 const WEB_PLAN_LABELS: Record<string, string> = {

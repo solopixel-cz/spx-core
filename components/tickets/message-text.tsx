@@ -12,7 +12,7 @@ export function MessageText({ text, className }: { text: string; className?: str
             href={part.href}
             target="_blank"
             rel="noopener noreferrer"
-            className={cn("font-medium text-primary underline underline-offset-2 hover:opacity-80", part.text === part.href && "break-all")}
+            className={cn("font-medium text-teal underline underline-offset-2 hover:opacity-80", part.text === part.href && "break-all")}
           >
             {part.text}
           </a>

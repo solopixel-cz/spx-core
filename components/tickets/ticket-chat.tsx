@@ -147,7 +147,7 @@ export function TicketChat({
                     title={first.authorName}
                     className={cn(
                       "mt-5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[10px] font-semibold",
-                      own ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground"
+                      own ? "bg-primary/15 text-teal" : "bg-muted text-muted-foreground"
                     )}
                   >
                     {initials(first.authorName)}

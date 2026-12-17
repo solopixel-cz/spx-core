@@ -277,7 +277,7 @@ function IncomeChart({ series, className, style }: { series: ChartSeries; classN
             <div key={d.month} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1.5">
               <span className="text-xs font-bold text-muted-foreground tabular-nums">{thousands(d.value)}</span>
               <span
-                className={cn("animate-grow block w-full rounded-t-[10px] rounded-b-[4px]", last ? "bg-mint" : "bg-navy dark:bg-muted-foreground")}
+                className={cn("animate-grow block w-full rounded-t-[10px] rounded-b-[4px]", last ? "bg-mint" : "bg-emph dark:bg-muted-foreground")}
                 style={{ height: `${Math.max((d.value / max) * 100, 3)}%`, "--delay": `${200 + i * 50}ms` } as React.CSSProperties}
               />
               <span className="text-xs text-muted-foreground">{SHORT_MONTHS[Number(d.month.split("/")[0]) - 1]}</span>
@@ -293,7 +293,7 @@ const DEAL_STEPS = [
   { key: "new", fill: "bg-[var(--st-blue-dot)]" },
   { key: "contacted", fill: "bg-[var(--st-yellow-dot)]" },
   { key: "responding", fill: "bg-mint" },
-  { key: "converted", fill: "bg-navy dark:bg-mint" },
+  { key: "converted", fill: "bg-emph dark:bg-mint" },
 ] as const;
 
 /** Obchod: oslovení podle stavu (Nový → Osloven → Reaguje → Klient). */
@@ -563,7 +563,7 @@ export function DashboardClient({ data }: { data: DashboardData }) {
                 segments={[
                   { label: "K řešení", value: ops.byStatus.open, className: "bg-[var(--st-blue-dot)]" },
                   { label: "Rozpracováno", value: ops.byStatus.in_progress, className: "bg-mint" },
-                  { label: "Review", value: ops.byStatus.code_review, className: "bg-navy dark:bg-[var(--st-gray-dot)]" },
+                  { label: "Review", value: ops.byStatus.code_review, className: "bg-emph dark:bg-[var(--st-gray-dot)]" },
                   { label: "Čeká na klienta", value: ops.byStatus.waiting_client, className: "bg-[var(--st-yellow-dot)]" },
                 ]}
               />

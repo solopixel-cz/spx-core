@@ -55,7 +55,7 @@ export function tone(e: CalendarEvent, today: string): EventTone {
 export const CHIP: Record<EventTone, string> = {
   red: "bg-[var(--st-red-bg)] text-[var(--st-red-fg)] before:bg-[var(--st-red-dot)]",
   gray: "bg-muted text-muted-foreground line-through decoration-muted-foreground/40 before:bg-[var(--st-gray-dot)]",
-  navy: "bg-navy text-white before:bg-mint dark:bg-foreground dark:text-background dark:before:bg-teal",
+  navy: "bg-emph text-emph-foreground before:bg-emph-mark dark:bg-foreground dark:text-background dark:before:bg-teal",
   amber: "bg-[var(--st-yellow-bg)] text-[var(--st-yellow-fg)] before:bg-[var(--st-yellow-dot)]",
   mint: "bg-mint-soft text-teal before:bg-mint",
 };
@@ -63,7 +63,7 @@ export const CHIP: Record<EventTone, string> = {
 export const ICON: Record<EventTone, string> = {
   red: "bg-[var(--st-red-bg)] text-[var(--st-red-fg)]",
   gray: "bg-muted text-muted-foreground",
-  navy: "bg-navy text-mint",
+  navy: "bg-emph text-emph-mark",
   amber: "bg-[var(--st-yellow-bg)] text-[var(--st-yellow-fg)]",
   mint: "bg-mint-soft text-teal",
 };

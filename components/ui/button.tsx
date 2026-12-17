@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 
 /**
  * Tlačítka podle README (bod 3):
- * - `default` primární: navy pilulka, ikona vlevo v mint čtverečku (styl v globals.css), jen jedno na stránce,
+ * - `default` primární: světlá teal pilulka (v tmavém mint), ikona vlevo v bílém čtverečku (styl v globals.css), jen jedno na stránce,
  * - `mint` akce v kartě: mint výplň, navy text,
  * - `outline` sekundární: bílé s okrajem 1,5 px, při najetí navy okraj,
  * - `ghost` ikonové a tiché akce: bez okraje.
@@ -16,7 +16,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary font-bold text-primary-foreground hover:bg-primary/90",
+          "bg-primary font-bold text-primary-foreground hover:bg-primary-hover",
         mint:
           "bg-mint font-bold text-navy hover:bg-[color-mix(in_oklab,var(--mint),var(--navy)_8%)]",
         outline:

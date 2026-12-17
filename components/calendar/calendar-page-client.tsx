@@ -230,7 +230,7 @@ export function CalendarPageClient({
                     className={cn(
                       "flex size-7 items-center justify-center rounded-lg text-[13px] font-bold tabular-nums",
                       outside && "font-semibold text-muted-foreground",
-                      isToday && "bg-navy text-mint"
+                      isToday && "bg-emph text-emph-mark"
                     )}
                   >
                     {Number(day.slice(8))}
