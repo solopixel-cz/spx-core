@@ -50,6 +50,14 @@
   --color-beige: var(--beige);
   --color-mark: var(--mark);
   --color-mark-foreground: var(--mark-foreground);
+  --color-primary-hover: var(--primary-hover);
+  --color-emph: var(--emph);
+  --color-emph-foreground: var(--emph-foreground);
+  --color-check: var(--check);
+  --color-check-foreground: var(--check-foreground);
+  --color-emph-mark: var(--emph-mark);
+  --color-float: var(--float);
+  --color-float-border: var(--float-border);
   --color-hover: var(--hover);
   --color-table-head: var(--table-head);
   --color-column: var(--column);
@@ -93,26 +101,41 @@
   --mint-soft: #eaf8f4;
   --teal: #0f766e;
   --beige: #eceae4;
-  /* Čtvereček v primárním tlačítku a zaškrtávátku: mint na navy, v tmavém navy na mint */
-  --mark: #5eead4;
-  --mark-foreground: #0b1121;
+  /* Čtvereček s ikonou v primárním tlačítku: bílý s teal ikonou, v tmavém navy s mint */
+  --mark: #ffffff;
+  --mark-foreground: #0f766e;
+  /* Zaškrtávátko: sytá teal s bílou fajfkou (ve světlé teal by fajfka zanikla), v tmavém jako primary */
+  --check: #0f766e;
+  --check-foreground: #ffffff;
+  /*
+   * Zvýraznění (odznaky, dnešek, avatar, události): ve světlém světlá teal, v tmavém navy.
+   * --emph-foreground je text na něm, --emph-mark akcent (ve světlém stejný jako text, v tmavém mint).
+   */
+  --emph: #7dd8cb;
+  --emph-foreground: #0b3b37;
+  --emph-mark: #0b3b37;
+  /* Plovoucí tmavé plochy (toast, lišta hromadných akcí): hluboká teal, v tmavém navy */
+  --float: #134e4a;
+  --float-border: #134e4a;
 
   --background: #f4f7f6;
-  --foreground: #0b1121;
+  /* Světlý režim: břidlicový text místo navy, primární akce ve světlé teal s tmavým textem (ne černá) */
+  --foreground: #1f2937;
   --card: #ffffff;
-  --card-foreground: #0b1121;
+  --card-foreground: #1f2937;
   --popover: #ffffff;
-  --popover-foreground: #0b1121;
-  --primary: #0b1121;
-  --primary-foreground: #ffffff;
+  --popover-foreground: #1f2937;
+  --primary: #7dd8cb; /* text #0B3B37 7,4:1 */
+  --primary-foreground: #0b3b37;
+  --primary-hover: #6fd3c4;
   --secondary: #f1f4f3;
-  --secondary-foreground: #0b1121;
+  --secondary-foreground: #1f2937;
   --muted: #f1f4f3;
-  --muted-foreground: #656c79; /* README #6B7280, o odstín tmavší kvůli kontrastu 4,5:1 na ploše */
+  --muted-foreground: #5b6472; /* 5,5:1 na ploše */
   --accent: #f1f4f3;
-  --accent-foreground: #0b1121;
+  --accent-foreground: #1f2937;
   --destructive: #b42318;
-  --border: #e4e9e7;
+  --border: #e7ecea;
   /* Okraj polí a sekundárních tlačítek (1,5 px) */
   --input: #d5dcd9;
   --ring: #5eead4;
@@ -129,13 +152,14 @@
   --canvas: var(--background);
   --sidebar: #ffffff;
   --sidebar-foreground: #374151;
-  --sidebar-primary: #0b1121;
-  --sidebar-primary-foreground: #ffffff;
+  /* Aktivní položka menu: světlá mint pilulka s tmavě teal textem (6,8:1) */
+  --sidebar-primary: #e3f6f1;
+  --sidebar-primary-foreground: #0f5e58;
   --sidebar-accent: #f1f4f3;
-  --sidebar-accent-foreground: #0b1121;
-  --sidebar-border: #e4e9e7;
+  --sidebar-accent-foreground: #1f2937;
+  --sidebar-border: #e7ecea;
   --sidebar-ring: #5eead4;
-  --sidebar-muted: #656c79; /* stejně jako --muted-foreground */
+  --sidebar-muted: #5b6472; /* stejně jako --muted-foreground */
   --sidebar-badge: #eaf8f4;
   --sidebar-badge-foreground: #0f766e;
 
@@ -149,9 +173,9 @@
   --st-mint-bg: #eaf8f4;
   --st-mint-fg: #0f766e;
   --st-mint-dot: #5eead4;
-  --st-navy-bg: #0b1121;
-  --st-navy-fg: #ffffff;
-  --st-navy-dot: #5eead4;
+  --st-navy-bg: #7dd8cb;
+  --st-navy-fg: #0b3b37;
+  --st-navy-dot: #0f766e;
   --st-green-bg: #e7f6ec;
   --st-green-fg: #166534;
   --st-green-dot: #22c55e;
@@ -169,6 +193,13 @@
   --beige: #1b2335;
   --mark: #0b1121;
   --mark-foreground: #5eead4;
+  --check: #5eead4;
+  --check-foreground: #0b1121;
+  --emph: #0b1121;
+  --emph-foreground: #ffffff;
+  --emph-mark: #5eead4;
+  --float: #0b1121;
+  --float-border: #1f2a3f;
 
   --background: #0a0f1c;
   --foreground: #f1f4f8;
@@ -178,6 +209,7 @@
   --popover-foreground: #f1f4f8;
   --primary: #5eead4;
   --primary-foreground: #0b1121;
+  --primary-hover: rgb(94 234 212 / 0.9);
   --secondary: #1b2335;
   --secondary-foreground: #f1f4f8;
   --muted: #1b2335;
@@ -255,7 +287,7 @@
 }
 
 /*
- * Primární tlačítko: navy pilulka, ikona vlevo v mint čtverečku, který při najetí
+ * Primární tlačítko: světlá teal pilulka (v tmavém mint), ikona vlevo v bílém čtverečku, který při najetí
  * vyskočí jako pixel v logu. Mimo vrstvy, ať přebije velikost ikony z utilit
  * (`h-4 w-4 mr-2` u ikon v tlačítkách). Ikona za textem: `data-icon="inline-end"`.
  */

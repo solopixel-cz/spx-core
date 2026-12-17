@@ -2,6 +2,14 @@
 
 Nejnovější záznamy nahoře.
 
+## 2026-12-07: Měkčí světlý režim (v2.2.0)
+
+- Světlý režim bez černých tlačítek (varianta A1 „Světlejší teal“, po návrzích A/B/C a zesvětlení A): `--primary` `#7DD8CB` s textem `#0B3B37` (7,4:1), hover `--primary-hover` `#6FD3C4`, zaškrtávátko zůstává sytá teal (`--check`), text břidlicový `#1F2937`, popisky `#5B6472`, aktivní menu světlá mint pilulka (`--sidebar-primary`), navy pilulka stavu je světlá teal.
+- Nové tokeny místo natvrdo `bg-navy`: `--emph` / `--emph-foreground` / `--emph-mark` (odznaky, dnešek, avatar, události) a `--float` / `--float-border` (toast, lišta hromadných akcí, souhrn faktury). V tmavém režimu mají původní hodnoty, tmavý režim se nemění.
+- Odkazy a ikony s `text-primary` jsou `text-teal` (světlá teal jako text by neměla kontrast; v tmavém je teal = primary, beze změny).
+- Zůstává navy: blok kódu v chatu tiketu a ztmavení pod okny.
+- Ověřeno: lint (0 chyb), build, přihlašovací stránka lokálně; backlog, detail tiketu a nová faktura (A1 znovu backlog) náhledem tokenů vložených do produkce v prohlížeči (lokálně se bez hesla nešlo přihlásit, emulátor tu nejede).
+
 ## 2026-12-07: Náskok jako zrušený tarif (v2.2.0, větev feature/odebrat-naskok)
 
 - Ticket ZMĚNA CENÍKU: web a vizitky Náskok ruší (spx-web #175, spx-dbc #307). V datech ho mají 2 aktivní předplatná (Lada Kaletová, Karel Kaleta, 749 Kč/měs), proto Karel zvolil: tarif v kódu zůstává jako skrytý legacy, data se nemění.

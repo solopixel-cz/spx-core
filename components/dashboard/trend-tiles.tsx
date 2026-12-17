@@ -81,7 +81,7 @@ interface TileDef {
 const TILES: TileDef[] = [
   { key: "invoiced", title: "Vystaveno za rok", icon: FileText, color: "text-st-blue-fg", kind: "bars" },
   { key: "revenue", title: "Přijato za rok", icon: Banknote, color: "text-st-green-fg", kind: "bars" },
-  { key: "activeClients", title: "Aktivní klienti", icon: Users, color: "text-primary", kind: "line" },
+  { key: "activeClients", title: "Aktivní klienti", icon: Users, color: "text-teal", kind: "line" },
   { key: "subscriptions", title: "Předplatná", icon: Repeat, color: "text-st-blue-fg", kind: "line" },
 ];
 

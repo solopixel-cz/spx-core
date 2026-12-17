@@ -90,7 +90,7 @@ export function RichTextEditor({
         onInput={emit}
         onBlur={emit}
         onPaste={handlePaste}
-        className="min-h-24 px-3 py-2 text-sm leading-relaxed outline-none [&_a]:text-primary [&_a]:underline [&_p]:mb-2 [&_p:last-child]:mb-0"
+        className="min-h-24 px-3 py-2 text-sm leading-relaxed outline-none [&_a]:text-teal [&_a]:underline [&_p]:mb-2 [&_p:last-child]:mb-0"
       />
     </div>
   );

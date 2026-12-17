@@ -55,9 +55,9 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }}
       style={
         {
-          "--normal-bg": "#0B1121",
+          "--normal-bg": "var(--float)",
           "--normal-text": "#FFFFFF",
-          "--normal-border": "#1F2A3F",
+          "--normal-border": "var(--float-border)",
           "--border-radius": "16px",
           "--width": "380px",
         } as React.CSSProperties
@@ -72,7 +72,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
           actionButton:
             "!ml-auto !h-auto !bg-transparent !px-1 !text-sm !font-bold !text-mint hover:!underline focus-visible:!ring-2 focus-visible:!ring-mint",
           cancelButton: "!bg-white/10 !text-white",
-          closeButton: "!border-[#1F2A3F] !bg-navy !text-white",
+          closeButton: "!border-float-border !bg-float !text-white",
         },
       }}
       {...props}

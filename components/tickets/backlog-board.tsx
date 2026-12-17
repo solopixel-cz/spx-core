@@ -377,7 +377,7 @@ function CardBody({
         {assigneeName ? (
           <span
             title={assigneeName}
-            className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-navy text-[11px] font-bold text-mint"
+            className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-emph text-[11px] font-bold text-emph-mark"
           >
             {initials(assigneeName)}
           </span>

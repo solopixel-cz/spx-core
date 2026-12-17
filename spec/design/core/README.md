@@ -47,11 +47,15 @@ Stránky, které v předloze nejsou, se dělají stejnými vzory:
 |---|---|---|---|
 | `--background` (plocha) | `#F4F7F6` | `#0A0F1C` | pozadí stránky |
 | `--card` | `#FFFFFF` | `#111A2B` | karty, tabulky, okna |
-| `--border` | `#E4E9E7` | `#1F2A3F` | okraje karet, řádky |
-| `--foreground` | `#0B1121` | `#F1F4F8` | text |
-| `--muted-foreground` | `#6B7280` | `#8FA0B5` | popisky |
-| `--primary` | `#0B1121` (navy) | `#5EEAD4` | primární tlačítko, aktivní menu |
-| `--primary-foreground` | `#FFFFFF` | `#0B1121` | |
+| `--border` | `#E7ECEA` | `#1F2A3F` | okraje karet, řádky |
+| `--foreground` | `#1F2937` (břidlicová) | `#F1F4F8` | text |
+| `--muted-foreground` | `#5B6472` | `#8FA0B5` | popisky |
+| `--primary` | `#7DD8CB` (světlá teal) | `#5EEAD4` | primární tlačítko, vybraný čip |
+| `--primary-foreground` | `#0B3B37` | `#0B1121` | |
+| `--check` | `#0F766E` | `#5EEAD4` | zaškrtávátko |
+| `--sidebar-primary` | `#E3F6F1` (text `#0F5E58`) | `#FFFFFF` | aktivní položka menu |
+| `--emph` / `--emph-foreground` | `#7DD8CB` / `#0B3B37` | `#0B1121` / `#FFFFFF` | odznaky, dnešek, avatar, události, štítek Core |
+| `--float` | `#134E4A` | `#0B1121` | toast, lišta hromadných akcí, souhrn faktury |
 | `--mint` (nový) | `#5EEAD4` | `#5EEAD4` | signál: nové, vybrané, „tady je potřeba něco udělat“ |
 | `--mint-soft` (nový) | `#EAF8F4` | `rgba(94,234,212,.12)` | vybraný řádek, ikony v kartách |
 | `--teal` (nový) | `#0F766E` | `#5EEAD4` | odkazy, růst ↗ |

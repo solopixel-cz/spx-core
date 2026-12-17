@@ -28,7 +28,7 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-/** Logo + štítek Core (navy s mint textem). */
+/** Logo + štítek Core (světlá teal s tmavým textem, v tmavém mint na navy). */
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <Link
@@ -40,7 +40,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
       {!compact && (
         <>
           <b className="font-heading text-[21px] font-extrabold tracking-[-0.5px] dark:text-white">SoloPixel</b>
-          <span className="rounded-md bg-navy px-[7px] py-[3px] text-[11px] leading-none font-bold text-mint dark:bg-mint/15">Core</span>
+          <span className="rounded-md bg-emph px-[7px] py-[3px] text-[11px] leading-none font-bold text-emph-mark dark:bg-mint/15">Core</span>
         </>
       )}
     </Link>
@@ -93,7 +93,7 @@ function NavLink({
       {isActive && !hasCount && (
         <i
           aria-hidden="true"
-          className={cn("-mt-1 block size-[9px] shrink-0 rotate-[8deg] rounded-[2px] bg-mint", collapsible && "max-lg:hidden")}
+          className={cn("-mt-1 block size-[9px] shrink-0 rotate-[8deg] rounded-[2px] bg-teal", collapsible && "max-lg:hidden")}
         />
       )}
     </Link>
