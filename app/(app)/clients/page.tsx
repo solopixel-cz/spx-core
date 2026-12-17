@@ -87,6 +87,14 @@ export default async function KlientiPage({ searchParams }: { searchParams: Arch
     };
   }
 
+  // Tým kanceláře: štítek u ředitele a u člena (ředitel mimo načtený seznam = bez štítku).
+  const clientData = new Map(clientsSnap.docs.map((d) => [d.id, d.data()]));
+  const officeBadge = (data: FirebaseFirestore.DocumentData): string | null => {
+    if (data.team) return "Ředitel";
+    const lead = data.teamLeadId ? clientData.get(data.teamLeadId as string) : undefined;
+    return lead ? `Tým: ${lead.name}` : null;
+  };
+
   const clients: ClientRow[] = clientsSnap.docs.filter((d) => !!d.data().deletedAt === archived).map((doc) => {
     const data = doc.data();
     const sv = services[doc.id];
@@ -102,6 +110,7 @@ export default async function KlientiPage({ searchParams }: { searchParams: Arch
       card: cardByClient[doc.id] ?? null,
       hasCard: (sv?.cards ?? 0) > 0 || cardSub.has(doc.id),
       hasOther: (sv?.webs ?? 0) > 0 || (sv?.projects ?? 0) > 0 || otherSub.has(doc.id),
+      office: officeBadge(data),
       createdAt: toIso(data.createdAt),
       ownerName: data.salesOwnerUid ? userNames.get(data.salesOwnerUid as string) || null : null,
       updatedAt: data.updatedAt?.toDate?.()?.toISOString() ?? null,

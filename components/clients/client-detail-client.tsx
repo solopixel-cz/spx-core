@@ -51,6 +51,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ActivityTab } from "./activity-tab";
+import { TeamTab } from "./team-tab";
+import type { OfficeTeamView } from "@/lib/office-team-store";
 import { SubscriptionCard, type SubData } from "@/components/subscriptions/subscription-card";
 import { ClientInvoicesTab } from "./client-invoices-tab";
 import { ProjectsSection, type ProjectData } from "./projects-section";
@@ -237,6 +239,7 @@ export function ClientDetailClient({
   invoices = [],
   tickets = [],
   salesUsers = [],
+  officeTeam = null,
   userRole = "member" as "admin" | "member" | "sales",
 }: {
   client: ClientData;
@@ -248,6 +251,8 @@ export function ClientDetailClient({
   invoices?: InvoiceData[];
   tickets?: Array<{ id: string; type: string; title: string; priority: string; status: string; createdAt: string | null }>;
   salesUsers?: Array<{ id: string; displayName: string }>;
+  /** Tým kanceláře; obchodník ho nedostává. */
+  officeTeam?: OfficeTeamView | null;
   userRole?: "admin" | "member" | "sales";
 }) {
   const isSales = userRole === "sales";
@@ -618,6 +623,9 @@ export function ClientDetailClient({
         <TabsList>
           <TabsTrigger value="prehled">Přehled</TabsTrigger>
           <TabsTrigger value="instance">Služby<TabCount n={instances.length + liveProjects.length} /></TabsTrigger>
+          {officeTeam && (
+            <TabsTrigger value="tym">Tým kanceláře<TabCount n={officeTeam.team?.members.length ?? 0} /></TabsTrigger>
+          )}
           <TabsTrigger value="domeny">Domény<TabCount n={domainCount} /></TabsTrigger>
           {!isSales && <TabsTrigger value="faktury">Faktury<TabCount n={invoices.length} /></TabsTrigger>}
           <TabsTrigger value="tickety">Tickety<TabCount n={openTickets} /></TabsTrigger>
@@ -812,6 +820,12 @@ export function ClientDetailClient({
             canInvoice={!isSales}
           />
         </TabsContent>
+
+        {officeTeam && (
+          <TabsContent value="tym" className="mt-4">
+            <TeamTab clientId={client.id} view={officeTeam} readOnly={isArchived} />
+          </TabsContent>
+        )}
 
         <TabsContent value="domeny" className="mt-4">
           <DomainsTab

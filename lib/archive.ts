@@ -148,8 +148,10 @@ export async function checkDeleteConstraints(
       db.collection("card-tokens").where("clientId", "==", id).limit(1).get(),
       db.collection("subscriptions").where("clientId", "==", id).limit(1).get(),
       db.collection("projects").where("clientId", "==", id).limit(1).get(),
+      // Smazaný ředitel by členům nechal neplatné `teamLeadId`.
+      db.collection("clients").where("teamLeadId", "==", id).limit(1).get(),
     ]);
-    const labels = ["faktury", "instance", "tickety", "tokeny podkladů", "předplatné", "zakázky"];
+    const labels = ["faktury", "instance", "tickety", "tokeny podkladů", "předplatné", "zakázky", "členy týmu kanceláře"];
     const found = labels.filter((_, i) => !checks[i].empty);
     if (found.length > 0) return `Nelze trvale smazat — má navázané ${found.join(", ")}. Ponechejte v archivu.`;
   }
