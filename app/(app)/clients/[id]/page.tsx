@@ -7,6 +7,7 @@ import { ClientDetailClient } from "@/components/clients/client-detail-client";
 import { toSubData } from "@/lib/subscription-data";
 import { getHubLastSignIn } from "@/lib/hub";
 import { submissionIcoForClient } from "@/lib/submission-ico";
+import { getOfficeTeam } from "@/lib/office-team-store";
 
 export default async function ClientDetailPage({
   params,
@@ -25,10 +26,11 @@ export default async function ClientDetailPage({
   if (isSales && doc.data()?.salesOwnerUid !== user.uid) notFound();
 
   const data = doc.data()!;
-  const [hubLastSignInAt, submissionIco] = await Promise.all([
+  const [hubLastSignInAt, submissionIco, officeTeam] = await Promise.all([
     getHubLastSignIn(data.hubUid as string | undefined),
     // Bez vlastního IČO ukážeme to z podkladů (starší podklady, než se začalo propisovat).
     data.ico ? null : submissionIcoForClient(db, id).catch(() => null),
+    isSales ? null : getOfficeTeam(id),
   ]);
   const client = {
     id: doc.id,
@@ -213,6 +215,7 @@ export default async function ClientDetailPage({
       invoices={invoices}
       tickets={clientTickets}
       salesUsers={salesUsers}
+      officeTeam={officeTeam}
       userRole={user.role}
     />
   );

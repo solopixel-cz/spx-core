@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { baseFields } from "./timestamp";
+import { officeTeamSchema } from "./office-team";
 
 export const clientKindSchema = z.enum(["person", "company"]);
 export type ClientKind = z.infer<typeof clientKindSchema>;
@@ -24,6 +25,8 @@ export const clientSchema = z.object({
   notes: z.string().optional(),
   leadId: z.string().optional(), // historické (leady zrušené 2026-09-30)
   prospectId: z.string().optional(), // klient vznikl převodem z Oslovení
+  teamLeadId: z.string().nullable().optional(), // člen týmu kanceláře: clientId ředitele
+  team: officeTeamSchema.optional(), // jen ředitel kanceláře
 });
 
 export type Client = z.infer<typeof clientSchema>;

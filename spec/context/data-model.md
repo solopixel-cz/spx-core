@@ -59,8 +59,26 @@ Klienti — **osoba** (typicky finanční poradce) nebo **firma** (fáze 34A).
     lectures?: boolean       // Přednášky (zadání #25), na tarif vázané není
     booking?: boolean        // Rezervace schůzek (zadání rezervací): zapnout jde jen s nezrušeným předplatným vizitky v tarifu pro/summit (Růst, Náskok), hlídá PATCH /api/clients/[id]/hub-features (HUB_FEATURE_PLANS)
   }
+  teamLeadId?: string | null // člen týmu kanceláře: clientId ředitele; null/chybí = v žádném týmu
+  team?: {                   // jen ředitel kanceláře (existence = klient je ředitel)
+    name?: string            // název na interní přehled, např. „Kancelář Hořovice“
+    order: string[]          // pořadí: clientId členů a id ručních členů; ředitel v něm není, je vždy první
+    manual: Array<{          // členové bez vizitky
+      id: string             // nanoid, stabilní (je i v cestě fotky)
+      name: string
+      role?: string
+      photoUrl?: string      // Storage teams/{clientId ředitele}/{id}.webp, veřejná adresa s tokenem
+      phone?: string
+      email?: string
+    }>
+    photos?: Record<string, string> // clientId ředitele nebo člena → fotka jen na web, Storage teams/{clientId ředitele}/web/{otisk id}.webp
+    updatedAt: Timestamp
+    updatedBy: string        // uid
+  }
 }
 ```
+
+- **Tým kanceláře** (zadani-tym-kancelare.md): jeden poradce = jeden tým, ředitel nemůže být členem jiného. Spravuje admin a member v záložce Tým kanceláře (`GET/PUT/DELETE /api/clients/[id]/team`, `POST/DELETE …/team/photo`, `GET …/team/candidates` pro výběr). `team.photos` (clientId → adresa) jsou nepovinné fotky ředitele a členů s vizitkou jen na web kanceláře, bez nich web bere fotku z vizitky; mění je jen `…/team/photo` s `clientId`, `PUT` je zachová a odebraným členům smaže. `teamLeadId` členů a `team` ředitele mění `lib/office-team-store.ts` vždy v jedné transakci, pravidla jsou v `lib/office-team.ts`. Přidat jde jen klienta s nearchivovanou vizitkou se slugem. Archivace člena ani ředitele tým nemění; ředitele s členy nejde trvale smazat. Po změně CRM zavolá `POST https://{doména webu ředitele}/api/revalidate/team` (bez klíče), tým pro web vydává HUB (`/api/public/team/[webInstanceId]`).
 
 - **Klientská zóna (spx-hub):** „Pozvat do hubu" v detailu klienta (`/clients/[id]/send/hub`, `POST /api/clients/[id]` akce `hub_invite`) založí nebo znovu použije Auth účet pro `email` klienta, nastaví claims a pošle pozvánku s odkazem na přihlášení do hubu (`HUB_URL/login?email=…`). Účet z týmu ani klientský účet jiného klienta nepřepíše (`lib/hub.ts`).
 
@@ -1024,6 +1042,7 @@ Přednáška nebo akce lektora (tabule #25, hub `spec/hodnoceni-prednasek-progre
   date: string               // yyyy-mm-dd; po dnešku = chystaná, jinak proběhlá
   place: string | null       // místo nebo akce
   notes: string | null       // soukromé poznámky k přípravě, ven nejdou
+  public?: boolean           // „Zobrazit na webu“: chystaná akce na webu kanceláře (GET /api/public/lectures/{slug}/upcoming), chybí = ne
   token: string              // 16 znaků base64url, odkaz /h/{token} v hubu
   opensAt: Timestamp         // den akce 00:00 Europe/Prague
   closesAt: Timestamp        // 7. den 23:59:59 Europe/Prague (hodnotit jde 7 dní)

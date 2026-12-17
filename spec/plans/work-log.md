@@ -2,6 +2,15 @@
 
 Nejnovější záznamy nahoře.
 
+## 2026-12-17: Tým kanceláře, část A (v2.2.0, větev feat/tym-kancelare)
+
+- Zadání `spec/assign/zadani-tym-kancelare.md`, část A (Core). Záložka **Tým kanceláře** v detailu klienta (admin, member): ředitel kanceláře, členové s vizitkou (`clients.teamLeadId`) i bez ní (`clients.team.manual`), pořadí přetažením nebo šipkami, zrušení týmu. V seznamu klientů štítek „Ředitel“ a „Tým: X“.
+- API `/api/clients/[id]/team` (GET, PUT, DELETE), `/team/photo` (600×600 webp do Storage `teams/`), `/team/candidates` (výběr poradců, navíc proti zadání). Pravidla hlídá `lib/office-team.ts`, zápis v jedné transakci `lib/office-team-store.ts`. Po změně se volá `POST https://{web ředitele}/api/revalidate/team` (`after`, 4 s, chyba se jen zaloguje).
+- Navíc: ředitele s členy nejde trvale smazat z archivu; fotka odebraného ručního člena se ze Storage maže; `sharp` je přímá závislost (dřív jen přes Next).
+- **Fotka na web** (Lukáš 17. 12., nad rámec zadání): řediteli i členům s vizitkou jde nahrát vlastní fotka jen na web (`clients.team.photos`, Storage `teams/{ředitel}/web/`), vizitka se nemění. HUB ji posílá jako `photoUrl` u členů `card` i u `lead`.
+- `npm test` (node:test přes tsx) pro pravidla týmu, první testy v repu. Firestore rules ani indexy se nemění.
+- Ověřeno: tsc, eslint, build v kopii repa, 10 testů, API proti napodobenině Firestore v paměti, záložka v prohlížeči s umělými daty (i 390 px). Proti skutečné databázi a Storage neověřeno.
+
 ## 2026-12-03: Rezervace, fáze 1 v CRM (v2.1.0, větev feat/rezervace)
 
 - Základ je Karlův commit fáze 1 (2. 12.), rebasnutý na `devel` s novým vzhledem 2.0.0: funkce HUBu **Rezervace** (`clients.hubFeatures.booking`) ve skupině Schůzky, jen tarif Růst a Náskok (`HUB_FEATURE_PLANS`), hlídá `PATCH /api/clients/[id]/hub-features` (409). `firestore.rules`: zákaz `bookingSettings`, `bookingTypes`, `bookingCalendars`, `bookings`, `bookingLocks` pro klientský SDK, nasadit `firebase deploy --only firestore`.

@@ -78,6 +78,8 @@ export interface ClientRow {
   /** Přehledy: má vizitku (instance nebo předplatné vizitky) / web, zakázku či jiné předplatné. */
   hasCard: boolean;
   hasOther: boolean;
+  /** Tým kanceláře: „Ředitel“ nebo „Tým: X“. */
+  office: string | null;
   createdAt: string | null;
   ownerName: string | null;
 }
@@ -224,6 +226,7 @@ function ClientCell({ client: c }: { client: ClientRow }) {
             </Link>
           )}
           <ClientStatusBadge status={c.status} />
+          {c.office && <Badge variant="secondary">{c.office}</Badge>}
         </span>
         {sub.length > 0 && (
           <span className="truncate text-[13px] text-muted-foreground">{sub.join(" · ")}</span>
